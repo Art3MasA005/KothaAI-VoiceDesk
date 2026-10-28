@@ -125,7 +125,7 @@ async def main() -> int:
             f"PASS: agent answered; first audio {max(0, first - spoke_until) * 1000:,.0f} ms "
             "after the end of speech (synthetic voice, local network)"
         )
-        await asyncio.sleep(6)  # let the reply finish so its transcript is stored
+        await asyncio.sleep(14)  # let the reply finish so its transcript is stored
     else:
         print("FAIL: the agent did not answer")
     await room.disconnect()

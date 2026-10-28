@@ -19,3 +19,4 @@ eval/stt_clips/*.flac
 eval/stt_clips/*.webm
 eval/stt_clips/*.aac
 eval/stt_clips/*.opus
+eval/tts_samples/
