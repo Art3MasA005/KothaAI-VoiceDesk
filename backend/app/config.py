@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     backend_url: str = ""
     n8n_webhook_url: str = ""
     n8n_webhook_secret: str = ""
+    # Shared by the backend and trusted server-side callers (voice worker, textmode) to open
+    # agent sessions. Empty means session creation is refused.
+    agent_shared_secret: str = ""
 
 
 @lru_cache

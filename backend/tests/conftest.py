@@ -12,6 +12,7 @@ from pathlib import Path
 
 import psycopg
 import pytest
+from agent_helpers import TEST_SECRET
 from migrate import apply_migrations
 from seed import load_seed
 from seed_data import build_seed
@@ -50,3 +51,46 @@ def conn(migrated_db):
     with psycopg.connect(migrated_db) as c:
         yield c
         c.rollback()
+
+
+@pytest.fixture
+async def aconn(migrated_db):
+    """An asyncpg connection inside a transaction that is rolled back after the test.
+
+    Services open their own transactions; on this connection those become savepoints.
+    """
+    import asyncpg
+
+    from backend.app.db import init_connection
+
+    connection = await asyncpg.connect(migrated_db)
+    await init_connection(connection)
+    tx = connection.transaction()
+    await tx.start()
+    yield connection
+    await tx.rollback()
+    await connection.close()
+
+
+@pytest.fixture
+async def client(aconn):
+    """The real app, wired to the rolled-back test connection and test-only settings."""
+    import httpx
+
+    from backend.app.config import Settings, get_settings
+    from backend.app.db import get_conn
+    from backend.app.main import create_app
+
+    app = create_app()
+
+    async def _conn():
+        yield aconn
+
+    app.dependency_overrides[get_conn] = _conn
+    # _env_file=None: tests never read the developer's .env.
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        _env_file=None, agent_shared_secret=TEST_SECRET
+    )
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+        yield c

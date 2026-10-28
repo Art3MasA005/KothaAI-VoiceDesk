@@ -1,0 +1,107 @@
+"""Errors the agent can say out loud: a machine code plus one short Bangla and English sentence."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from pydantic import BaseModel
+
+
+@dataclass(frozen=True)
+class ErrorSpec:
+    http_status: int
+    say_bn: str
+    say_en: str
+
+
+ERRORS: dict[str, ErrorSpec] = {
+    "INVALID_INPUT": ErrorSpec(
+        422,
+        "দুঃখিত, তথ্যটা ঠিক বুঝতে পারিনি। আরেকবার বলবেন?",
+        "Sorry, I didn't catch that. Could you say it again?",
+    ),
+    "UNAUTHORIZED": ErrorSpec(
+        401,
+        "দুঃখিত, এই কথোপকথনটা আর চালু নেই।",
+        "Sorry, this conversation is no longer active.",
+    ),
+    "NOT_VERIFIED": ErrorSpec(
+        403,
+        "আগে আপনার অর্ডার নম্বর আর ফোন নম্বরের শেষ চার সংখ্যা মিলিয়ে নিতে হবে।",
+        "First I need your order number and the last four digits of your phone number.",
+    ),
+    "ALREADY_VERIFIED": ErrorSpec(
+        409,
+        "এই কথোপকথনে শুধু একটা অর্ডার নিয়েই সাহায্য করতে পারি। অন্য অর্ডারের জন্য নতুন করে যোগাযোগ করুন।",
+        "I can help with one order per conversation. Please start a new one for another order.",
+    ),
+    "VERIFY_ATTEMPTS_EXCEEDED": ErrorSpec(
+        429,
+        "অনেকবার মেলানো যায়নি, তাই এখন আর চেষ্টা করা যাবে না। পরে আবার যোগাযোগ করুন।",
+        "That didn't match too many times, so I can't try again now. Please contact us later.",
+    ),
+    "ORDER_LOCKED": ErrorSpec(
+        423,
+        "নিরাপত্তার জন্য অর্ডারটা কিছুক্ষণ লক করা আছে। ১৫ মিনিট পরে আবার চেষ্টা করুন।",
+        "For security this order is locked for a while. Please try again in 15 minutes.",
+    ),
+    "OTP_REQUIRED": ErrorSpec(
+        403,
+        "ঠিকানা বদলাতে আপনার ইমেইলে পাঠানো একটা কোড লাগবে।",
+        "Changing the address needs a code sent to your email.",
+    ),
+    "APPROVAL_REQUIRED": ErrorSpec(
+        403,
+        "রিফান্ড বা ডিসকাউন্ট আমি নিজে দিতে পারি না; একজন কর্মী সিদ্ধান্ত নেবেন।",
+        "I can't give refunds or discounts myself; a staff member will decide.",
+    ),
+    "ORDER_NOT_PENDING_COD": ErrorSpec(
+        409,
+        "এই অর্ডারটা কনফার্মেশনের অপেক্ষায় নেই।",
+        "This order isn't waiting for confirmation.",
+    ),
+    "ORDER_ALREADY_SHIPPED": ErrorSpec(
+        409,
+        "অর্ডারটা ইতিমধ্যে শিপ হয়ে গেছে, তাই এখন আর বদলানো যাবে না।",
+        "The order has already shipped, so it can't be changed now.",
+    ),
+    "ORDER_ALREADY_CANCELLED": ErrorSpec(
+        409,
+        "অর্ডারটা আগেই ক্যান্সেল করা হয়েছে।",
+        "This order was already cancelled.",
+    ),
+    "ACTION_NOT_FOUND": ErrorSpec(
+        404,
+        "এমন কোনো অপেক্ষমাণ পরিবর্তন পাইনি। পরিবর্তনটা আরেকবার মিলিয়ে নিই?",
+        "I couldn't find that pending change. Shall we go over it again?",
+    ),
+    "ACTION_EXPIRED": ErrorSpec(
+        410,
+        "পরিবর্তনটার সময় পেরিয়ে গেছে। আরেকবার মিলিয়ে নিই?",
+        "That change timed out. Shall we go over it again?",
+    ),
+}
+
+
+class ToolError(Exception):
+    """Raised by services; becomes an ErrorBody response and an audit row."""
+
+    def __init__(self, code: str) -> None:
+        if code not in ERRORS:
+            raise ValueError(f"unknown error code {code}")
+        super().__init__(code)
+        self.code = code
+
+    @property
+    def http_status(self) -> int:
+        return ERRORS[self.code].http_status
+
+    def body(self) -> ErrorBody:
+        spec = ERRORS[self.code]
+        return ErrorBody(code=self.code, say_bn=spec.say_bn, say_en=spec.say_en)
+
+
+class ErrorBody(BaseModel):
+    code: str
+    say_bn: str
+    say_en: str

@@ -11,6 +11,8 @@ dependencies = [
     "httpx>=0.27",
     "psycopg[binary]>=3.2",
     "python-dotenv>=1.0",
+    # Async driver for the backend; psycopg's async mode needs a selector event loop on Windows.
+    "asyncpg>=0.30",
 ]
 
 [dependency-groups]
@@ -38,3 +40,7 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "ASYNC"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's dependency markers are meant to be called in argument defaults.
+extend-immutable-calls = ["fastapi.Body", "fastapi.Depends", "fastapi.Header", "fastapi.Query"]
