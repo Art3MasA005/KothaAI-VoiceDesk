@@ -36,3 +36,22 @@ A one-word "জি" while the agent is talking is transcribed as a new customer 
 pauses, then answers again: sometimes continuing the sentence, sometimes repeating it. Dropping
 such turns is unsafe because "জি" also means "yes" (confirming an action), so the model decides
 from context. To be judged in the 10 human test calls (PRD F1).
+
+## STT language: why a real English-speaking test call failed
+
+A human test call spoken in English produced Bangla-script gibberish ("আই want টু কনফার্ম মাই
+অর্ডার") and lost every number. Deepgram was set to `language=bn`. Synthetic clips, Deepgram nova-3:
+
+| Clip | `bn` | `multi` |
+| --- | --- | --- |
+| English sentence | transliterated into Bangla script | correct English |
+| Bangla sentence | correct | mostly correct, once switched to Hindi script ("जी order") |
+| Bangla digits, one by one | digits dropped or garbled | "এক 234" (a zero lost) |
+| English digits, one by one | partly transliterated | one zero lost |
+
+Neither setting handles numbers reliably, and `multi` does not list Bengali, so it leaks Hindi.
+Decision for now: keep `bn` (callers are expected to speak Bangla) and give the browser call a
+**typed-number box**: typed text reaches the agent as a customer turn (capped at 200 characters,
+wrapped as untrusted data). Verified end to end: a typed "DB-10234 ... 0000" passed verify_caller.
+Soniox (built for Bangla-English mixing) is the alternative if the 30 recorded clips show Deepgram
+is not good enough; its account currently has no credit.

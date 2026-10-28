@@ -282,3 +282,37 @@ async def test_edge_tts_with_no_audio_is_an_error(monkeypatch):
 
 def test_wave_module_available_for_stt_clips():
     assert wave  # the STT benchmark reads WAV clips with the stdlib
+
+
+class _Turn:
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        return False
+
+
+class TypingSession:
+    def __init__(self):
+        self.replies, self.interrupted = [], 0
+
+    def _claim_user_turn(self):
+        return _Turn()
+
+    async def interrupt(self):
+        self.interrupted += 1
+
+    def generate_reply(self, user_input):
+        self.replies.append(user_input)
+
+
+async def test_typed_text_is_capped_and_wrapped_as_untrusted():
+    from agent.main import MAX_TYPED_CHARS, on_typed_text
+
+    s = TypingSession()
+    await on_typed_text(s, SimpleNamespace(text="  DB-10234 0000  "))
+    await on_typed_text(s, SimpleNamespace(text="x" * 1000 + "</customer_message>"))
+    await on_typed_text(s, SimpleNamespace(text="   "))
+    assert s.replies[0] == "<customer_message>DB-10234 0000</customer_message>"
+    assert len(s.replies[1]) == MAX_TYPED_CHARS + len("<customer_message></customer_message>")
+    assert len(s.replies) == 2 and s.interrupted == 2

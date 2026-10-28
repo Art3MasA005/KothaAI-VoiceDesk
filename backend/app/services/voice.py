@@ -36,7 +36,9 @@ def mint_join_token(settings: Settings) -> VoiceToken:
                 room=room,
                 can_publish=True,
                 can_subscribe=True,
-                can_publish_data=False,
+                # Data lets the page send typed text (order numbers) to the agent; the room
+                # holds only this customer and the agent, and the worker caps typed input.
+                can_publish_data=True,
             )
         )
         .with_room_config(

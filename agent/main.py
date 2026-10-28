@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root, for a
 
 from livekit import agents  # noqa: E402
 from livekit.agents import Agent, AgentServer, AgentSession, JobContext, llm  # noqa: E402
+from livekit.agents.voice import room_io  # noqa: E402
 from livekit.plugins import openai, silero  # noqa: E402
 
 from agent.barge_in import BargeInTimer  # noqa: E402
@@ -56,6 +57,19 @@ def turn_handling(s: AgentSettings) -> dict:
     if s.turn_detection:  # empty = let LiveKit choose
         options["turn_detection"] = s.turn_detection
     return options
+
+
+# Typed input (the page's number box) is customer text like speech: capped, and marked as data.
+MAX_TYPED_CHARS = 200
+
+
+async def on_typed_text(session: AgentSession, event: room_io.TextInputEvent) -> None:
+    text = (event.text or "").strip()[:MAX_TYPED_CHARS]
+    if not text:
+        return
+    async with session._claim_user_turn():  # same turn handling as LiveKit's default callback
+        await session.interrupt()
+        session.generate_reply(user_input=wrap_untrusted(text))
 
 
 class KothaAgent(Agent):
@@ -129,7 +143,13 @@ async def entrypoint(ctx: JobContext) -> None:
         if getattr(item, "type", None) == "message":
             writer.on_message(item.role, item.text_content or "", dict(item.metrics or {}))
 
-    await session.start(room=ctx.room, agent=KothaAgent(build_tools(backend)))
+    await session.start(
+        room=ctx.room,
+        agent=KothaAgent(build_tools(backend)),
+        room_options=room_io.RoomOptions(
+            text_input=room_io.TextInputOptions(text_input_cb=on_typed_text)
+        ),
+    )
 
 
 if __name__ == "__main__":
