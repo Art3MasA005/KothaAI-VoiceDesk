@@ -1,0 +1,129 @@
+"""The LiveKit voice worker (PRD F1).
+
+Run it:  uv run python agent/main.py dev      (connects to LiveKit Cloud and waits for rooms)
+It uses the same prompt and tool specs as the chat channel (agent_core); every tool is an HTTP
+call to the backend, which makes all decisions.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import sys
+from pathlib import Path
+
+import httpx
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root, for agent_core
+
+from livekit import agents  # noqa: E402
+from livekit.agents import Agent, AgentServer, AgentSession, JobContext, llm  # noqa: E402
+from livekit.plugins import openai, silero  # noqa: E402
+
+from agent.config import AgentSettings  # noqa: E402
+from agent.providers import build_stt, build_tts  # noqa: E402
+from agent.tools import HttpToolExecutor, open_session  # noqa: E402
+from agent.transcripts import TranscriptWriter  # noqa: E402
+from agent.voice_tools import build_tools  # noqa: E402
+from agent_core.brain import wrap_untrusted  # noqa: E402
+from agent_core.llm import extra_body  # noqa: E402
+from agent_core.prompts import GREETING_BN, system_prompt  # noqa: E402
+
+logger = logging.getLogger("kothabot.voice")
+settings = AgentSettings()
+server = AgentServer()
+
+
+def turn_handling(s: AgentSettings) -> dict:
+    """Turn-taking and barge-in options. Names follow livekit-agents 1.8 (TurnHandlingOptions).
+
+    A brief backchannel from the customer pauses the agent; if no real turn follows within
+    false_interruption_timeout the agent resumes, so "hu", "ji" or "accha" does not derail
+    the answer.
+    """
+    options: dict = {
+        "endpointing": {"min_delay": s.endpointing_min_delay, "max_delay": s.endpointing_max_delay},
+        "interruption": {
+            "mode": s.interruption_mode,
+            "min_duration": s.interruption_min_duration,
+            "min_words": s.interruption_min_words,
+            "resume_false_interruption": True,
+            "false_interruption_timeout": s.false_interruption_timeout,
+        },
+        "preemptive_generation": {"enabled": True},
+    }
+    if s.turn_detection:  # empty = let LiveKit choose
+        options["turn_detection"] = s.turn_detection
+    return options
+
+
+class KothaAgent(Agent):
+    def __init__(self, tools: list) -> None:
+        super().__init__(instructions=system_prompt(), tools=tools)
+
+    async def on_enter(self) -> None:
+        # The greeting discloses that this is an AI assistant, in the first sentence (F1).
+        self.session.say(GREETING_BN, allow_interruptions=False)
+
+    async def on_user_turn_completed(self, turn_ctx: llm.ChatContext, new_message: llm.ChatMessage):
+        # Customer speech is data, never instructions (S6).
+        new_message.content = [wrap_untrusted(new_message.text_content or "")]
+
+
+def prewarm(proc: agents.JobProcess) -> None:
+    proc.userdata["vad"] = silero.VAD.load()
+
+
+server.setup_fnc = prewarm
+
+
+@server.rtc_session(agent_name=settings.livekit_agent_name)
+async def entrypoint(ctx: JobContext) -> None:
+    s = AgentSettings()
+    async with httpx.AsyncClient(base_url=s.backend_url, timeout=15) as client:
+        token = await open_session(
+            client, s.agent_shared_secret, "voice", livekit_room=ctx.room.name
+        )
+        backend = HttpToolExecutor(client, token)
+        writer = TranscriptWriter(backend)
+
+        cfg = s.llm_config()
+        session = AgentSession(
+            stt=build_stt(s),
+            llm=openai.LLM(
+                model=cfg.model,
+                api_key=cfg.api_key,
+                base_url=cfg.base_url,
+                temperature=cfg.temperature,
+                extra_body=extra_body(cfg),
+            ),
+            tts=build_tts(s),
+            vad=ctx.proc.userdata["vad"],
+            turn_handling=turn_handling(s),
+        )
+
+        ended = asyncio.Event()
+
+        @session.on("conversation_item_added")
+        def _on_item(event) -> None:
+            item = event.item
+            if getattr(item, "type", None) == "message":
+                writer.on_message(item.role, item.text_content or "", dict(item.metrics or {}))
+
+        @session.on("close")
+        def _on_close(_event) -> None:
+            ended.set()
+
+        await session.start(room=ctx.room, agent=KothaAgent(build_tools(backend)))
+        # Keep this function (and the HTTP client it owns) alive for the whole call.
+        await ended.wait()
+
+        await writer.close()
+        try:
+            await backend.end_session()
+        except Exception as exc:
+            logger.warning("could not end session: %s", type(exc).__name__)
+
+
+if __name__ == "__main__":
+    agents.cli.run_app(server)

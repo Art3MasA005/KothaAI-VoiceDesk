@@ -32,9 +32,12 @@ uv run pytest                       # unit + red-team suites (DB tests use an em
 uv run python supabase/migrate.py   # apply supabase/migrations to DATABASE_URL
 uv run python supabase/seed/seed.py [--reset]   # load Deshi Bazar demo data
 uv run python agent/textmode.py     # talk to the agent in the terminal
+uv run python agent/main.py dev      # LiveKit voice worker (needs LIVEKIT_* and STT/TTS keys)
 uv run uvicorn backend.app.main:app --reload
 uv run python eval/run_eval.py      # scenario suite (spends OpenRouter credit, run on demand)
 uv run python eval/benchmark_llm.py # LLM benchmark (spends a few cents; writes eval/results/)
+uv run python eval/stt_benchmark.py # STT benchmark on recorded clips in eval/stt_clips (see script.yaml)
+uv run python eval/voice_latency_report.py --write   # median/p90 latency from stored voice calls
 
 # Web
 cd web && pnpm install && pnpm dev
@@ -103,6 +106,8 @@ TEST_DATABASE_URL=             # optional; empty = tests start an embedded Postg
 SEED_DEMO_EMAIL=               # optional; seeded customers get plus-addressed copies
 BACKEND_URL=
 AGENT_SHARED_SECRET=           # voice worker / textmode open agent sessions with it
+LIVEKIT_AGENT_NAME=kothabot    # worker registers under it; /voice/token dispatches it
+TURN_DETECTION=stt             # stt | vad | empty; plus ENDPOINTING_*, INTERRUPTION_*, provider model/voice vars (see .env.example)
 N8N_WEBHOOK_URL=
 N8N_WEBHOOK_SECRET=            # HMAC signing key
 LANGFUSE_PUBLIC_KEY=

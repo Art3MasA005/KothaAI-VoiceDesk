@@ -15,6 +15,7 @@ import re
 import statistics
 import sys
 import time
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -40,15 +41,15 @@ PROMPTS = Path(__file__).with_name("benchmark_prompts.yaml")
 RESULTS = Path(__file__).with_name("results")
 
 _BANGLA = re.compile(r"[\u0980-\u09FF]")
-_LETTER = re.compile(r"[^\W\d_]")
 
 
 # --- checks (pure, unit-tested) -------------------------------------------------------------
 
 
 def bangla_ratio(text: str) -> float:
-    letters = _LETTER.findall(text)
-    return len(_BANGLA.findall(text)) / len(letters) if letters else 0.0
+    # Count letters by Unicode category: Bangla vowel signs are marks, which \w would skip.
+    letters = [c for c in text if unicodedata.category(c).startswith("L")]
+    return sum(bool(_BANGLA.match(c)) for c in letters) / len(letters) if letters else 0.0
 
 
 def language_ok(text: str, lang: str) -> bool:

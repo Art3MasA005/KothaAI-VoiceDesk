@@ -15,6 +15,8 @@ dependencies = [
     "asyncpg>=0.30",
     # OpenAI-compatible client, pointed at OpenRouter.
     "openai>=1.50",
+    "livekit-agents[deepgram,openai,sarvam,silero,soniox]~=1.8",
+    "edge-tts>=7.3.1",
 ]
 
 [dependency-groups]
@@ -26,6 +28,7 @@ dev = [
     "pgserver>=0.1.4",
     # Scenario, red-team and benchmark files are YAML.
     "pyyaml>=6.0",
+    "pyjwt>=2.15.1",
 ]
 
 [tool.uv]

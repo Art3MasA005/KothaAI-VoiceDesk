@@ -50,3 +50,16 @@ class HttpToolExecutor:
         else:
             r = await self.client.post(path, json=args, headers=self.headers)
         return ToolResult(ok=r.is_success, body=r.json())
+
+    async def post_turn(self, speaker: str, text: str, latency: dict[str, int]) -> None:
+        """Store one finished turn (redacted by the backend) with its latency numbers."""
+        r = await self.client.post(
+            "/agent/v1/transcript",
+            json={"speaker": speaker, "text": text, "latency": latency},
+            headers=self.headers,
+        )
+        r.raise_for_status()
+
+    async def end_session(self) -> None:
+        r = await self.client.post("/agent/v1/sessions/end", headers=self.headers)
+        r.raise_for_status()

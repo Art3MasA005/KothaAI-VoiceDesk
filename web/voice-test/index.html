@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KothaBot voice test</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+    button { font-size: 1.1rem; padding: .6rem 1.2rem; margin-right: .5rem; }
+    #status { margin: 1rem 0; color: #555; }
+    #log { border: 1px solid #ccc; border-radius: 6px; padding: .5rem; min-height: 12rem; }
+    .agent { color: #0a5; } .you { color: #05a; }
+    small { color: #888; }
+  </style>
+</head>
+<body>
+  <h1>KothaBot voice test</h1>
+  <p><small>Developer test page. The customer-facing page comes in M5.</small></p>
+  <button id="call">Call</button><button id="hangup" disabled>Hang up</button>
+  <div id="status">idle</div>
+  <div id="log" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.22.4/dist/livekit-client.umd.js"></script>
+  <script>
+    const { Room, RoomEvent, Track } = LivekitClient;
+    const $ = (id) => document.getElementById(id);
+    let room = null;
+
+    function setStatus(text) { $("status").textContent = text; }
+    function addLine(who, text) {
+      const p = document.createElement("div");
+      p.className = who;
+      p.textContent = `${who === "you" ? "You" : "Agent"}: ${text}`;  // textContent: never HTML
+      $("log").appendChild(p);
+    }
+
+    async function call() {
+      $("call").disabled = true;
+      setStatus("requesting token…");
+      const res = await fetch("/voice/token", { method: "POST" });
+      if (!res.ok) { setStatus(`token error ${res.status}`); $("call").disabled = false; return; }
+      const { url, token } = await res.json();
+
+      room = new Room({ audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true } });
+      room.on(RoomEvent.TrackSubscribed, (track) => {
+        if (track.kind === Track.Kind.Audio) { document.body.appendChild(track.attach()); }
+      });
+      room.on(RoomEvent.Disconnected, () => { setStatus("call ended"); $("call").disabled = false; $("hangup").disabled = true; });
+      room.registerTextStreamHandler("lk.transcription", async (reader, info) => {
+        const text = await reader.readAll();
+        if (text.trim()) addLine(info.identity.startsWith("customer") ? "you" : "agent", text);
+      });
+
+      setStatus("connecting…");
+      await room.connect(url, token);
+      await room.localParticipant.setMicrophoneEnabled(true);
+      setStatus("connected: speak to the agent");
+      $("hangup").disabled = false;
+    }
+
+    $("call").addEventListener("click", () => call().catch((e) => { setStatus(String(e)); $("call").disabled = false; }));
+    $("hangup").addEventListener("click", () => room && room.disconnect());
+  </script>
+</body>
+</html>

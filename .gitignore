@@ -11,3 +11,11 @@ node_modules/
 eval/results/*.tmp
 .DS_Store
 .vscode/
+eval/stt_clips/*.wav
+eval/stt_clips/*.m4a
+eval/stt_clips/*.mp3
+eval/stt_clips/*.ogg
+eval/stt_clips/*.flac
+eval/stt_clips/*.webm
+eval/stt_clips/*.aac
+eval/stt_clips/*.opus

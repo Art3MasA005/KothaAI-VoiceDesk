@@ -43,14 +43,20 @@ class LLMConfig:
     reasoning: str = ""
 
 
+def extra_body(config: LLMConfig) -> dict[str, Any]:
+    """OpenRouter-specific request fields; shared by the chat client, the voice worker and the
+    benchmark so all three send the same thing."""
+    # Route to the lowest-latency provider for this model.
+    extra: dict[str, Any] = {"provider": {"sort": "latency"}}
+    if config.reasoning == "off":
+        extra["reasoning"] = {"enabled": False}
+    return extra
+
+
 def request_kwargs(
     config: LLMConfig, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
 ) -> dict[str, Any]:
     """The exact request every caller sends, so the benchmark measures what production runs."""
-    # OpenRouter: route to the lowest-latency provider for this model.
-    extra: dict[str, Any] = {"provider": {"sort": "latency"}}
-    if config.reasoning == "off":
-        extra["reasoning"] = {"enabled": False}
     return {
         "model": config.model,
         "messages": messages,
@@ -58,7 +64,7 @@ def request_kwargs(
         "stream": True,
         "temperature": config.temperature,
         "max_tokens": config.max_tokens,
-        "extra_body": extra,
+        "extra_body": extra_body(config),
     }
 
 

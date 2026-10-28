@@ -25,6 +25,12 @@ class Settings(BaseSettings):
     # Shared by the backend and trusted server-side callers (voice worker, textmode) to open
     # agent sessions. Empty means session creation is refused.
     agent_shared_secret: str = ""
+    livekit_url: str = ""
+    livekit_api_key: str = ""
+    livekit_api_secret: str = ""
+    # Must match the name the voice worker registers with (agent/main.py reads the same key).
+    livekit_agent_name: str = "kothabot"
+    voice_token_ttl_seconds: int = 600
     # Secure cookies need HTTPS; browsers also accept them on http://localhost.
     chat_cookie_secure: bool = True
 

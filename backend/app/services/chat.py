@@ -22,17 +22,30 @@ from backend.app.services.tools import run_tool
 HISTORY_TURNS = 20
 
 
-async def append_turn(conn: asyncpg.Connection, session_id: UUID, speaker: str, text: str) -> None:
+LATENCY_COLUMNS = ("stt_ms", "llm_ttft_ms", "tts_ttfb_ms", "eou_ms", "v2v_ms")
+
+
+async def append_turn(
+    conn: asyncpg.Connection,
+    session_id: UUID,
+    speaker: str,
+    text: str,
+    latency: dict[str, int | None] | None = None,
+) -> None:
+    """Store one redacted turn. `latency` holds voice metrics; chat turns leave it empty."""
+    values = [(latency or {}).get(col) for col in LATENCY_COLUMNS]
     async with conn.transaction():
         # Serialize turn numbering per session.
         await conn.execute("select 1 from call_sessions where id = $1 for update", session_id)
         await conn.execute(
-            "insert into transcripts (session_id, turn_index, speaker, text_redacted) "
-            "select $1, coalesce(max(turn_index) + 1, 0), $2, $3 "
+            "insert into transcripts (session_id, turn_index, speaker, text_redacted, "
+            "stt_ms, llm_ttft_ms, tts_ttfb_ms, eou_ms, v2v_ms) "
+            "select $1, coalesce(max(turn_index) + 1, 0), $2, $3, $4, $5, $6, $7, $8 "
             "from transcripts where session_id = $1",
             session_id,
             speaker,
             redact_text(text),
+            *values,
         )
 
 

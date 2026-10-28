@@ -17,6 +17,30 @@ class AgentSettings(BaseSettings):
     llm_reasoning: str = ""
     backend_url: str = ""
     agent_shared_secret: str = ""
+    livekit_agent_name: str = "kothabot"
+    stt_provider: str = "soniox"  # soniox | deepgram
+    tts_provider: str = "edge"  # edge | sarvam
+    soniox_api_key: str = ""
+    soniox_model: str = "stt-rt-v5"
+    stt_language_hints: str = "bn,en"  # comma-separated, Soniox
+    deepgram_api_key: str = ""
+    deepgram_model: str = "nova-3"
+    deepgram_language: str = "bn"
+    sarvam_api_key: str = ""
+    sarvam_model: str = "bulbul:v3"
+    sarvam_speaker: str = "shubh"
+    sarvam_language: str = "bn-IN"
+    edge_tts_voice: str = "bn-BD-NabanitaNeural"
+    # Turn-taking knobs (seconds). Tuned against measured latency; see eval/voice_latency_report.py
+    endpointing_min_delay: float = 0.4
+    endpointing_max_delay: float = 2.5
+    interruption_min_duration: float = 0.3
+    # 0 = any speech past min_duration pauses the agent (fast barge-in); a brief backchannel then
+    # resumes via false_interruption_timeout. Raise it only if measurements show the need.
+    interruption_min_words: int = 0
+    interruption_mode: str = "vad"  # vad | adaptive
+    false_interruption_timeout: float = 1.2
+    turn_detection: str = "stt"  # stt | vad | empty = let LiveKit choose
 
     def llm_config(self) -> LLMConfig:
         return LLMConfig(

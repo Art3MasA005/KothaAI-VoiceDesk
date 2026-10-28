@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
-from backend.app.api import agent, chat
+from backend.app.api import agent, chat, voice
 from backend.app.config import get_settings
 from backend.app.db import create_pool
 
@@ -22,12 +24,18 @@ def create_app() -> FastAPI:
     app = FastAPI(title="KothaBot backend", lifespan=lifespan)
     app.include_router(agent.router)
     app.include_router(chat.router)
+    app.include_router(voice.router)
 
     @app.get("/health")
     async def health() -> dict[str, str]:
         # M4 extends this with a small Supabase query so the keep-alive ping also wakes the
         # database.
         return {"status": "ok"}
+
+    # Developer test page for browser voice calls; the real customer page is built in M5.
+    test_page = Path(__file__).resolve().parents[2] / "web" / "voice-test"
+    if test_page.is_dir():
+        app.mount("/voice-test", StaticFiles(directory=test_page, html=True), name="voice-test")
 
     return app
 
