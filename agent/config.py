@@ -20,7 +20,7 @@ class AgentSettings(BaseSettings):
     livekit_agent_name: str = "kothabot"
     # pipeline = separate STT -> LLM (OpenRouter) -> TTS.
     # gemini_live = one Gemini Live model hears the audio and answers in its own voice.
-    voice_mode: str = "pipeline"
+    voice_mode: str = "gemini_live"  # see docs/decisions.md
     google_api_key: str = ""
     gemini_live_model: str = "gemini-3.1-flash-live-preview"
     gemini_voice: str = ""  # empty = the model's default voice

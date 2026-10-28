@@ -4,7 +4,7 @@ Bangla/English/Banglish voice + chat customer agent for a mock Bangladeshi onlin
 ("Deshi Bazar"). One shared brain (`agent_core`) serves browser voice calls (LiveKit) and a
 website chat widget (FastAPI SSE). Spec: [`docs/PRD.md`](docs/PRD.md). Session rules: [`CLAUDE.md`](CLAUDE.md).
 
-Status: **M2 (voice) in progress**; M0 and M1 done. Measured results, architecture notes and the demo video arrive in M6.
+Status: **M2 (voice) in progress**; M0 and M1 done. Deviations from the PRD, with evidence: [`docs/decisions.md`](docs/decisions.md). Measured results, architecture notes and the demo video arrive in M6.
 
 ## Local setup
 

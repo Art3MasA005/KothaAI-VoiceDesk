@@ -93,18 +93,21 @@ def test_tts_provider_is_chosen_by_config():
 
 async def test_turn_handling_options_are_accepted_by_livekit():
     # Wrong key names would raise here, so a LiveKit upgrade that renames them fails CI.
-    AgentSession(turn_handling=turn_handling(settings()))
+    AgentSession(turn_handling=turn_handling(settings(voice_mode="pipeline")))
+    AgentSession(turn_handling=turn_handling(settings(voice_mode="gemini_live")))
     AgentSession(
         turn_handling=turn_handling(settings(turn_detection="", interruption_mode="adaptive"))
     )
 
 
 def test_turn_handling_reflects_config():
-    opts = turn_handling(settings(endpointing_min_delay=0.3, interruption_min_duration=0.25))
+    opts = turn_handling(
+        settings(voice_mode="pipeline", endpointing_min_delay=0.3, interruption_min_duration=0.25)
+    )
     assert opts["endpointing"]["min_delay"] == 0.3
     assert opts["interruption"]["min_duration"] == 0.25
     assert opts["interruption"]["resume_false_interruption"] is True
-    assert "turn_detection" not in turn_handling(settings(turn_detection=""))
+    assert "turn_detection" not in turn_handling(settings(voice_mode="pipeline", turn_detection=""))
 
 
 async def test_customer_speech_is_wrapped_as_untrusted_data():
