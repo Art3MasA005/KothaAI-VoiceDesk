@@ -73,12 +73,23 @@ async def aconn(migrated_db):
 
 
 @pytest.fixture
-async def client(aconn):
+def llm():
+    """The scripted LLM the chat endpoint uses in tests; set `llm.rounds` per test."""
+    from fakes import ScriptedLLM
+
+    return ScriptedLLM()
+
+
+@pytest.fixture
+async def client(aconn, llm):
     """The real app, wired to the rolled-back test connection and test-only settings."""
+    from contextlib import asynccontextmanager
+
     import httpx
 
+    from backend.app.api.chat import get_llm
     from backend.app.config import Settings, get_settings
-    from backend.app.db import get_conn
+    from backend.app.db import get_conn, get_conn_factory
     from backend.app.main import create_app
 
     app = create_app()
@@ -86,11 +97,18 @@ async def client(aconn):
     async def _conn():
         yield aconn
 
+    @asynccontextmanager
+    async def _same_conn():
+        yield aconn
+
     app.dependency_overrides[get_conn] = _conn
+    app.dependency_overrides[get_conn_factory] = lambda: _same_conn
+    app.dependency_overrides[get_llm] = lambda: llm
     # _env_file=None: tests never read the developer's .env.
     app.dependency_overrides[get_settings] = lambda: Settings(
         _env_file=None, agent_shared_secret=TEST_SECRET
     )
     transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+    # https: the chat cookie is Secure, so a plain-http client would never send it back.
+    async with httpx.AsyncClient(transport=transport, base_url="https://test") as c:
         yield c

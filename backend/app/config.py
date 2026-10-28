@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     openrouter_api_key: str = ""
+    openrouter_base_url: str = ""
     llm_model: str = ""
     embedding_model: str = ""
     stt_provider: str = "soniox"
@@ -23,6 +24,8 @@ class Settings(BaseSettings):
     # Shared by the backend and trusted server-side callers (voice worker, textmode) to open
     # agent sessions. Empty means session creation is refused.
     agent_shared_secret: str = ""
+    # Secure cookies need HTTPS; browsers also accept them on http://localhost.
+    chat_cookie_secure: bool = True
 
 
 @lru_cache

@@ -13,6 +13,8 @@ dependencies = [
     "python-dotenv>=1.0",
     # Async driver for the backend; psycopg's async mode needs a selector event loop on Windows.
     "asyncpg>=0.30",
+    # OpenAI-compatible client, pointed at OpenRouter.
+    "openai>=1.50",
 ]
 
 [dependency-groups]

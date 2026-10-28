@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from backend.app.api import agent
+from backend.app.api import agent, chat
 from backend.app.config import get_settings
 from backend.app.db import create_pool
 
@@ -21,6 +21,7 @@ async def lifespan(app: FastAPI):
 def create_app() -> FastAPI:
     app = FastAPI(title="KothaBot backend", lifespan=lifespan)
     app.include_router(agent.router)
+    app.include_router(chat.router)
 
     @app.get("/health")
     async def health() -> dict[str, str]:

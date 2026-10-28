@@ -1,0 +1,74 @@
+"""Tool specs the LLM sees (OpenAI function-calling format). Names match backend run_tool."""
+
+from __future__ import annotations
+
+from typing import Any
+
+
+def _fn(name: str, description: str, properties: dict[str, Any], required: list[str]) -> dict:
+    return {
+        "type": "function",
+        "function": {
+            "name": name,
+            "description": description,
+            "parameters": {
+                "type": "object",
+                "properties": properties,
+                "required": required,
+                "additionalProperties": False,
+            },
+        },
+    }
+
+
+TOOL_SPECS: list[dict[str, Any]] = [
+    _fn(
+        "verify_caller",
+        "Verify the customer owns an order. Required before any order detail or change.",
+        {
+            "order_id": {"type": "string", "description": "Order number, e.g. DB-10234"},
+            "phone_last4": {
+                "type": "string",
+                "description": "Last 4 digits of the customer's phone number",
+            },
+        },
+        ["order_id", "phone_last4"],
+    ),
+    _fn(
+        "get_order_status",
+        "Status, items, total and courier status of the verified order.",
+        {},
+        [],
+    ),
+    _fn(
+        "prepare_action",
+        "Propose a change to the verified order. Changes nothing; returns a summary to read "
+        "back and an action_id for commit_action.",
+        {
+            "type": {
+                "type": "string",
+                "enum": ["confirm_cod", "cancel_order", "change_address"],
+            },
+            "params": {
+                "type": "object",
+                "description": 'change_address: {"address": "..."}; cancel_order: optional '
+                '{"reason": "..."}; confirm_cod: {}',
+            },
+        },
+        ["type"],
+    ),
+    _fn(
+        "commit_action",
+        "Apply a prepared change, only after the customer clearly said yes to its read-back.",
+        {"action_id": {"type": "string"}},
+        ["action_id"],
+    ),
+    _fn(
+        "request_human",
+        "Hand the conversation to a human staff member.",
+        {"reason": {"type": "string", "description": "Short reason, in the customer's words"}},
+        ["reason"],
+    ),
+]
+
+TOOL_NAMES = frozenset(spec["function"]["name"] for spec in TOOL_SPECS)
