@@ -128,8 +128,9 @@ class FakeBackend:
 
 
 class FakeSession:
-    def __init__(self):
+    def __init__(self, tts=True):
         self.said = []
+        self.tts = object() if tts else None
 
     def say(self, text, **kw):
         self.said.append((text, kw))
@@ -319,9 +320,9 @@ async def test_typed_text_is_capped_and_wrapped_as_untrusted():
 
 
 def test_voice_mode_selects_how_the_agent_listens():
-    from agent.providers import build_listen_and_think
+    from agent.providers import build_voice_models
 
-    pipeline = build_listen_and_think(
+    pipeline = build_voice_models(
         settings(
             voice_mode="pipeline",
             stt_provider="deepgram",
@@ -331,15 +332,28 @@ def test_voice_mode_selects_how_the_agent_listens():
             llm_model="m",
         )
     )
-    assert set(pipeline) == {"stt", "llm"}
-    live = build_listen_and_think(settings(voice_mode="gemini_live", google_api_key="AIza-test"))
+    assert set(pipeline) == {"stt", "llm", "tts"}
+    live = build_voice_models(settings(voice_mode="gemini_live", google_api_key="AIza-test"))
     assert set(live) == {"llm"} and "google" in type(live["llm"]).__module__
     with pytest.raises(ProviderConfigError, match="GOOGLE_API_KEY"):
-        build_listen_and_think(settings(voice_mode="gemini_live"))
+        build_voice_models(settings(voice_mode="gemini_live"))
     with pytest.raises(ProviderConfigError, match="unknown VOICE_MODE"):
-        build_listen_and_think(settings(voice_mode="telepathy"))
+        build_voice_models(settings(voice_mode="telepathy"))
 
 
 def test_gemini_live_uses_the_models_own_turn_detection():
     assert turn_handling(settings(voice_mode="gemini_live"))["turn_detection"] == "realtime_llm"
     assert turn_handling(settings(voice_mode="pipeline"))["turn_detection"] == "stt"
+
+
+async def test_no_filler_and_no_error_when_the_model_speaks_for_itself():
+    realtime = FakeSession(tts=False)
+
+    def boom(*a, **k):
+        raise RuntimeError("no TTS")
+
+    realtime.say = boom
+    result = await run_with_filler(
+        SimpleNamespace(session=realtime), FakeBackend(0.3).call("x", {}), delay=0.05
+    )
+    assert result.ok

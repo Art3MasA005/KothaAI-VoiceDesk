@@ -31,6 +31,37 @@ DEFAULT_SAY = "আমার অর্ডারটা কোথায় আছ�
 VOICE = "bn-BD-PradeepNeural"
 
 
+class SyntheticMic:
+    """Streams audio like a real microphone: speech when asked, silence the rest of the time.
+    Servers that detect end of speech from the audio itself (Gemini Live) need that silence."""
+
+    def __init__(self, source: rtc.AudioSource) -> None:
+        self.source = source
+        self.queue: asyncio.Queue[tuple[bytes, asyncio.Future]] = asyncio.Queue()
+        self.task = asyncio.ensure_future(self._run())
+
+    async def say(self, pcm: bytes) -> float:
+        """Speak `pcm`; returns the time the last speech frame was sent."""
+        done = asyncio.get_running_loop().create_future()
+        await self.queue.put((pcm, done))
+        return await done
+
+    async def _run(self) -> None:
+        silence = rtc.AudioFrame(bytes(FRAME * 2), RATE, 1, FRAME)
+        while True:
+            if self.queue.empty():
+                await self.source.capture_frame(silence)  # paced in real time by the source
+                continue
+            pcm, done = self.queue.get_nowait()
+            for start in range(0, len(pcm) // 2, FRAME):
+                chunk = pcm[start * 2 : (start + FRAME) * 2].ljust(FRAME * 2, b"\x00")
+                await self.source.capture_frame(rtc.AudioFrame(chunk, RATE, 1, FRAME))
+            done.set_result(time.perf_counter())
+
+    def close(self) -> None:
+        self.task.cancel()
+
+
 def rms(frame: rtc.AudioFrame) -> float:
     samples = np.frombuffer(frame.data, dtype=np.int16).astype(np.float64)
     return float(np.sqrt(np.mean(samples**2))) if samples.size else 0.0
@@ -90,6 +121,7 @@ async def main() -> int:
     await room.local_participant.publish_track(
         track, rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_MICROPHONE)
     )
+    mic = SyntheticMic(source)
     print(f"joined {join['room']}; waiting for the greeting...")
 
     # The greeting starts when the agent joins; wait until it has been audible and then quiet.
@@ -100,20 +132,13 @@ async def main() -> int:
             break
     else:
         print("FAIL: no greeting heard (is the voice worker running and registered?)")
+        mic.close()
         await room.disconnect()
         return 1
     print(f"greeting heard ({len(audio_at)} audible frames); speaking: {args.say}")
 
     greeting_frames = len(audio_at)
-    for start in range(0, len(speech) // 2, FRAME):
-        chunk = speech[start * 2 : (start + FRAME) * 2]
-        if len(chunk) < FRAME * 2:
-            chunk += bytes(FRAME * 2 - len(chunk))
-        await source.capture_frame(rtc.AudioFrame(chunk, RATE, 1, FRAME))
-    # Half a second of silence so the endpointer sees the end of speech.
-    for _ in range(50):
-        await source.capture_frame(rtc.AudioFrame(bytes(FRAME * 2), RATE, 1, FRAME))
-    spoke_until = time.perf_counter() - 0.5
+    spoke_until = await mic.say(speech)
 
     deadline = time.perf_counter() + args.wait
     while time.perf_counter() < deadline and len(audio_at) == greeting_frames:  # noqa: ASYNC110
@@ -128,6 +153,7 @@ async def main() -> int:
         await asyncio.sleep(14)  # let the reply finish so its transcript is stored
     else:
         print("FAIL: the agent did not answer")
+    mic.close()
     await room.disconnect()
     return 0 if answered else 1
 

@@ -55,3 +55,19 @@ Decision for now: keep `bn` (callers are expected to speak Bangla) and give the 
 wrapped as untrusted data). Verified end to end: a typed "DB-10234 ... 0000" passed verify_caller.
 Soniox (built for Bangla-English mixing) is the alternative if the 30 recorded clips show Deepgram
 is not good enough; its account currently has no credit.
+
+## Gemini Live vs Deepgram on spoken numbers
+
+Same synthetic clips (Bangla sentences with numbers, spoken as English or Bangla number words):
+
+| Said | Deepgram nova-3 (`bn`) | Gemini Live (`gemini-3.1-flash-live-preview`) |
+| --- | --- | --- |
+| "...ওয়ান টু ফাইভ টু ফাইভ... টু সিক্স টু সিক্স" | 2525 / 2626 (first digit lost) | 12525 / 2626 |
+| "...এক শূন্য দুই তিন চার... শূন্য শূন্য শূন্য এক" | 1423 / শূন্য শূন্য | 10234 / 0001 |
+| "...ডিবি ওয়ান জিরো টু ফোর ওয়ান" | ডিবি10 241 | DB10241 |
+
+Current Gemini Live models answer only in audio (TEXT output is rejected), so in
+`VOICE_MODE=gemini_live` Gemini's own voice replaces Sarvam. End to end, a synthetic caller saying
+the numbers was heard exactly, verify_caller succeeded, and the agent confirmed in Bangla.
+First audio after a plain question: ~2.1 s; after a tool call: ~6.4 s (the verify call itself took
+~2.9 s from this machine to the Ireland database, and Gemini 3.1 waits for tool results).

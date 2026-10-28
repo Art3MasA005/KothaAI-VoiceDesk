@@ -19,10 +19,11 @@ class AgentSettings(BaseSettings):
     agent_shared_secret: str = ""
     livekit_agent_name: str = "kothabot"
     # pipeline = separate STT -> LLM (OpenRouter) -> TTS.
-    # gemini_live = Gemini hears the audio itself and answers in text; our TTS speaks it.
+    # gemini_live = one Gemini Live model hears the audio and answers in its own voice.
     voice_mode: str = "pipeline"
     google_api_key: str = ""
     gemini_live_model: str = "gemini-3.1-flash-live-preview"
+    gemini_voice: str = ""  # empty = the model's default voice
     stt_provider: str = "soniox"  # soniox | deepgram
     tts_provider: str = "edge"  # edge | sarvam
     soniox_api_key: str = ""

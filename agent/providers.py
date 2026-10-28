@@ -59,12 +59,14 @@ def build_tts(settings: AgentSettings) -> tts.TTS:
     raise ProviderConfigError(f"unknown TTS_PROVIDER {settings.tts_provider!r} (edge | sarvam)")
 
 
-def build_listen_and_think(settings: AgentSettings) -> dict[str, Any]:
-    """AgentSession arguments for hearing the customer and producing the reply text.
+def build_voice_models(settings: AgentSettings) -> dict[str, Any]:
+    """The AgentSession's stt / llm / tts for the configured VOICE_MODE.
 
-    pipeline:    STT (Deepgram/Soniox) -> LLM via OpenRouter.
-    gemini_live: Gemini Live hears the audio directly (better on Bangla-English mixing and
-                 numbers) and answers in text only, so our TTS voice and tools stay the same.
+    pipeline:    STT (Deepgram/Soniox) -> LLM via OpenRouter -> TTS (Sarvam/edge).
+    gemini_live: one Gemini Live model hears the audio and speaks the answer itself. In tests
+                 it heard Bangla with English number words exactly where Deepgram dropped
+                 digits (eval/results/2026-10-29-voice-tuning.md). Current Live models only
+                 answer in audio, so our TTS voice is not used in this mode.
     """
     mode = settings.voice_mode.lower()
     if mode == "pipeline":
@@ -78,20 +80,23 @@ def build_listen_and_think(settings: AgentSettings) -> dict[str, Any]:
                 temperature=cfg.temperature,
                 extra_body=extra_body(cfg),
             ),
+            "tts": build_tts(settings),
         }
     if mode == "gemini_live":
         if not settings.google_api_key:
             raise ProviderConfigError("VOICE_MODE=gemini_live needs GOOGLE_API_KEY")
         from google.genai import types
 
+        voice = {"voice": settings.gemini_voice} if settings.gemini_voice else {}
         return {
             "llm": google.realtime.RealtimeModel(
                 model=settings.gemini_live_model,
                 api_key=settings.google_api_key,
-                modalities=[types.Modality.TEXT],
                 temperature=0.3,
-                # We store what the customer said, so ask Gemini for a transcript of it.
+                # Text of both sides, for transcripts and the audit trail.
                 input_audio_transcription=types.AudioTranscriptionConfig(),
+                output_audio_transcription=types.AudioTranscriptionConfig(),
+                **voice,
             )
         }
     raise ProviderConfigError(

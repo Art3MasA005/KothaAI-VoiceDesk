@@ -26,7 +26,9 @@ async def run_with_filler(
 ) -> Any:
     task = asyncio.ensure_future(call)
     done, _ = await asyncio.wait({task}, timeout=delay)
-    if not done:
+    # A realtime model (VOICE_MODE=gemini_live) speaks for itself and has no TTS to say a
+    # filler with; calling say() there raises and would turn a good tool result into an error.
+    if not done and getattr(context.session, "tts", None) is not None:
         # Not added to the chat history: it is a stall, not something the agent "decided" to say.
         context.session.say(FILLER_BN, allow_interruptions=True, add_to_chat_ctx=False)
     return await task

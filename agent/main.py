@@ -23,7 +23,7 @@ from livekit.plugins import silero  # noqa: E402
 
 from agent.barge_in import BargeInTimer  # noqa: E402
 from agent.config import AgentSettings  # noqa: E402
-from agent.providers import build_listen_and_think, build_tts  # noqa: E402
+from agent.providers import build_voice_models  # noqa: E402
 from agent.tools import HttpToolExecutor, open_session  # noqa: E402
 from agent.transcripts import TranscriptWriter  # noqa: E402
 from agent.voice_tools import build_tools  # noqa: E402
@@ -54,9 +54,10 @@ def turn_handling(s: AgentSettings) -> dict:
         "preemptive_generation": {"enabled": True},
     }
     if s.voice_mode == "gemini_live":
-        # The realtime model hears the audio and decides when the customer has finished.
-        options["turn_detection"] = "realtime_llm"
-    elif s.turn_detection:  # empty = let LiveKit choose
+        # The realtime model hears the audio and decides turns and interruptions itself; the
+        # pipeline's endpointing and preemptive-generation knobs do not apply to it.
+        return {"turn_detection": "realtime_llm"}
+    if s.turn_detection:  # empty = let LiveKit choose
         options["turn_detection"] = s.turn_detection
     return options
 
@@ -80,7 +81,12 @@ class KothaAgent(Agent):
 
     async def on_enter(self) -> None:
         # The greeting discloses that this is an AI assistant, in the first sentence (F1).
-        self.session.say(GREETING_BN, allow_interruptions=False)
+        if self.session.tts is not None:
+            self.session.say(GREETING_BN, allow_interruptions=False)
+        else:  # gemini_live has no separate TTS: the model speaks the greeting itself
+            self.session.generate_reply(
+                instructions=f"Say exactly this greeting and nothing else: {GREETING_BN}"
+            )
 
     async def on_user_turn_completed(self, turn_ctx: llm.ChatContext, new_message: llm.ChatMessage):
         # Customer speech is data, never instructions (S6).
@@ -121,8 +127,7 @@ async def entrypoint(ctx: JobContext) -> None:
     ctx.add_shutdown_callback(finish)
 
     session = AgentSession(
-        **build_listen_and_think(s),
-        tts=build_tts(s),
+        **build_voice_models(s),
         vad=ctx.proc.userdata["vad"],
         turn_handling=turn_handling(s),
     )
