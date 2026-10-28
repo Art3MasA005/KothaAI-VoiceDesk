@@ -192,6 +192,14 @@ async def test_writer_posts_in_order_with_latency():
     ]
 
 
+async def test_writer_stores_what_the_customer_said_not_the_prompt_wrapper():
+    backend = RecordingBackend()
+    w = TranscriptWriter(backend)
+    w.on_message("user", "<customer_message>আমার অর্ডার কোথায়</customer_message>", {})
+    await w.close()
+    assert backend.posted == [("customer", "আমার অর্ডার কোথায়", {})]
+
+
 async def test_a_failed_post_never_breaks_the_call():
     backend = RecordingBackend(fail_first=True)
     w = TranscriptWriter(backend)

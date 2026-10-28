@@ -13,6 +13,7 @@ from typing import Any
 
 from agent.tools import HttpToolExecutor
 from agent.turn_metrics import agent_latency, customer_latency
+from agent_core.brain import unwrap_untrusted
 
 logger = logging.getLogger("kothabot.transcripts")
 
@@ -26,7 +27,8 @@ class TranscriptWriter:
 
     def on_message(self, role: str, text: str, metrics: dict[str, Any] | None) -> None:
         """Called for every finished chat message; only customer and agent speech is stored."""
-        text = (text or "").strip()
+        # on_user_turn_completed wrapped the customer text for the LLM; store what they said.
+        text = unwrap_untrusted(text or "").strip()
         if role not in ("user", "assistant") or not text:
             return
         if role == "user":

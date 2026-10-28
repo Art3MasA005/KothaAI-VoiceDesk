@@ -7,12 +7,12 @@ call to the backend, which makes all decisions.
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import sys
 from pathlib import Path
 
 import httpx
+from dotenv import load_dotenv
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root, for agent_core
 
@@ -80,50 +80,56 @@ server.setup_fnc = prewarm
 @server.rtc_session(agent_name=settings.livekit_agent_name)
 async def entrypoint(ctx: JobContext) -> None:
     s = AgentSettings()
-    async with httpx.AsyncClient(base_url=s.backend_url, timeout=15) as client:
+    # No `async with`: LiveKit cancels this function when the room closes, so cleanup lives in a
+    # shutdown callback, which also closes the HTTP client.
+    client = httpx.AsyncClient(base_url=s.backend_url, timeout=15)
+    try:
         token = await open_session(
             client, s.agent_shared_secret, "voice", livekit_room=ctx.room.name
         )
-        backend = HttpToolExecutor(client, token)
-        writer = TranscriptWriter(backend)
+    except Exception:
+        await client.aclose()
+        raise
+    backend = HttpToolExecutor(client, token)
+    writer = TranscriptWriter(backend)
 
-        cfg = s.llm_config()
-        session = AgentSession(
-            stt=build_stt(s),
-            llm=openai.LLM(
-                model=cfg.model,
-                api_key=cfg.api_key,
-                base_url=cfg.base_url,
-                temperature=cfg.temperature,
-                extra_body=extra_body(cfg),
-            ),
-            tts=build_tts(s),
-            vad=ctx.proc.userdata["vad"],
-            turn_handling=turn_handling(s),
-        )
-
-        ended = asyncio.Event()
-
-        @session.on("conversation_item_added")
-        def _on_item(event) -> None:
-            item = event.item
-            if getattr(item, "type", None) == "message":
-                writer.on_message(item.role, item.text_content or "", dict(item.metrics or {}))
-
-        @session.on("close")
-        def _on_close(_event) -> None:
-            ended.set()
-
-        await session.start(room=ctx.room, agent=KothaAgent(build_tools(backend)))
-        # Keep this function (and the HTTP client it owns) alive for the whole call.
-        await ended.wait()
-
-        await writer.close()
+    async def finish() -> None:
+        await writer.close()  # flush the last turns first
         try:
             await backend.end_session()
         except Exception as exc:
             logger.warning("could not end session: %s", type(exc).__name__)
+        await client.aclose()
+
+    ctx.add_shutdown_callback(finish)
+
+    cfg = s.llm_config()
+    session = AgentSession(
+        stt=build_stt(s),
+        llm=openai.LLM(
+            model=cfg.model,
+            api_key=cfg.api_key,
+            base_url=cfg.base_url,
+            temperature=cfg.temperature,
+            extra_body=extra_body(cfg),
+        ),
+        tts=build_tts(s),
+        vad=ctx.proc.userdata["vad"],
+        turn_handling=turn_handling(s),
+    )
+
+    @session.on("conversation_item_added")
+    def _on_item(event) -> None:
+        item = event.item
+        if getattr(item, "type", None) == "message":
+            writer.on_message(item.role, item.text_content or "", dict(item.metrics or {}))
+
+    await session.start(room=ctx.room, agent=KothaAgent(build_tools(backend)))
 
 
 if __name__ == "__main__":
+    # The LiveKit CLI reads LIVEKIT_URL / LIVEKIT_API_KEY / LIVEKIT_API_SECRET from the process
+    # environment, not from our settings class. Only done when run directly: loading .env at
+    # import time would leak real keys into the tests, which must never see them.
+    load_dotenv(Path(__file__).resolve().parents[1] / ".env")
     agents.cli.run_app(server)

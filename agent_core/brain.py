@@ -63,6 +63,11 @@ def wrap_untrusted(text: str) -> str:
     return f"<customer_message>{cleaned}</customer_message>"
 
 
+def unwrap_untrusted(text: str) -> str:
+    """Inverse of wrap_untrusted, for storing or displaying what the customer actually said."""
+    return text.replace("<customer_message>", "").replace("</customer_message>", "")
+
+
 @dataclass
 class Conversation:
     """Message history for one session. `state_note` is backend-sourced context for this turn."""
