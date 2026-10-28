@@ -56,6 +56,7 @@ def get_llm(settings: Settings = Depends(get_settings)) -> LLM:
             base_url=settings.openrouter_base_url,
             api_key=settings.openrouter_api_key,
             model=settings.llm_model,
+            reasoning=settings.llm_reasoning,
         )
     )
 

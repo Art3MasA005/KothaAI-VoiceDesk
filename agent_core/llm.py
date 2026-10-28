@@ -38,6 +38,28 @@ class LLMConfig:
     model: str
     temperature: float = 0.3
     max_tokens: int = 300
+    # "off" asks OpenRouter to skip the model's thinking step, which otherwise delays the first
+    # token; empty keeps the model's default.
+    reasoning: str = ""
+
+
+def request_kwargs(
+    config: LLMConfig, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """The exact request every caller sends, so the benchmark measures what production runs."""
+    # OpenRouter: route to the lowest-latency provider for this model.
+    extra: dict[str, Any] = {"provider": {"sort": "latency"}}
+    if config.reasoning == "off":
+        extra["reasoning"] = {"enabled": False}
+    return {
+        "model": config.model,
+        "messages": messages,
+        "tools": tools or None,
+        "stream": True,
+        "temperature": config.temperature,
+        "max_tokens": config.max_tokens,
+        "extra_body": extra,
+    }
 
 
 class OpenRouterLLM:
@@ -51,14 +73,7 @@ class OpenRouterLLM:
         self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
     ) -> AsyncIterator[LLMEvent]:
         response = await self.client.chat.completions.create(
-            model=self.config.model,
-            messages=messages,
-            tools=tools or None,
-            stream=True,
-            temperature=self.config.temperature,
-            max_tokens=self.config.max_tokens,
-            # OpenRouter: route to the lowest-latency provider for this model.
-            extra_body={"provider": {"sort": "latency"}},
+            **request_kwargs(self.config, messages, tools)
         )
         calls: dict[int, dict[str, str]] = {}
         async for chunk in response:

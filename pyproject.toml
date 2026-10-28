@@ -24,6 +24,8 @@ dev = [
     "ruff>=0.8",
     # Embedded Postgres + pgvector, so the DB tests run without Docker.
     "pgserver>=0.1.4",
+    # Scenario, red-team and benchmark files are YAML.
+    "pyyaml>=6.0",
 ]
 
 [tool.uv]

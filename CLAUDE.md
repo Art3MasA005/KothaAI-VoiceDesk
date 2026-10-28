@@ -34,6 +34,7 @@ uv run python supabase/seed/seed.py [--reset]   # load Deshi Bazar demo data
 uv run python agent/textmode.py     # talk to the agent in the terminal
 uv run uvicorn backend.app.main:app --reload
 uv run python eval/run_eval.py      # scenario suite (spends OpenRouter credit, run on demand)
+uv run python eval/benchmark_llm.py # LLM benchmark (spends a few cents; writes eval/results/)
 
 # Web
 cd web && pnpm install && pnpm dev
@@ -82,7 +83,9 @@ The LLM proposes; the backend decides. Verification state, rate limits, lockouts
 
 ```
 OPENROUTER_API_KEY=
+OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
 LLM_MODEL=
+LLM_REASONING=                 # empty = model default | off
 EMBEDDING_MODEL=
 STT_PROVIDER=soniox            # soniox | deepgram
 SONIOX_API_KEY=
@@ -99,6 +102,7 @@ DATABASE_URL=                  # Supabase Postgres connection string; backend + 
 TEST_DATABASE_URL=             # optional; empty = tests start an embedded Postgres
 SEED_DEMO_EMAIL=               # optional; seeded customers get plus-addressed copies
 BACKEND_URL=
+AGENT_SHARED_SECRET=           # voice worker / textmode open agent sessions with it
 N8N_WEBHOOK_URL=
 N8N_WEBHOOK_SECRET=            # HMAC signing key
 LANGFUSE_PUBLIC_KEY=

@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     openrouter_api_key: str = ""
     openrouter_base_url: str = ""
     llm_model: str = ""
+    llm_reasoning: str = ""  # "off" disables the model's thinking step
     embedding_model: str = ""
     stt_provider: str = "soniox"
     tts_provider: str = "edge"

@@ -14,10 +14,14 @@ class AgentSettings(BaseSettings):
     openrouter_api_key: str = ""
     openrouter_base_url: str = ""
     llm_model: str = ""
+    llm_reasoning: str = ""
     backend_url: str = ""
     agent_shared_secret: str = ""
 
     def llm_config(self) -> LLMConfig:
         return LLMConfig(
-            base_url=self.openrouter_base_url, api_key=self.openrouter_api_key, model=self.llm_model
+            base_url=self.openrouter_base_url,
+            api_key=self.openrouter_api_key,
+            model=self.llm_model,
+            reasoning=self.llm_reasoning,
         )
