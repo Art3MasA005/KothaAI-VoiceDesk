@@ -3,11 +3,14 @@ by changing .env, with no code change (PRD Section 2, CLAUDE.md rule 6)."""
 
 from __future__ import annotations
 
+from typing import Any
+
 from livekit.agents import stt, tts
-from livekit.plugins import deepgram, sarvam, soniox
+from livekit.plugins import deepgram, google, openai, sarvam, soniox
 
 from agent.config import AgentSettings
 from agent.edge_tts_plugin import EdgeTTS
+from agent_core.llm import extra_body
 
 
 class ProviderConfigError(ValueError):
@@ -54,3 +57,43 @@ def build_tts(settings: AgentSettings) -> tts.TTS:
             speaker=settings.sarvam_speaker,
         )
     raise ProviderConfigError(f"unknown TTS_PROVIDER {settings.tts_provider!r} (edge | sarvam)")
+
+
+def build_listen_and_think(settings: AgentSettings) -> dict[str, Any]:
+    """AgentSession arguments for hearing the customer and producing the reply text.
+
+    pipeline:    STT (Deepgram/Soniox) -> LLM via OpenRouter.
+    gemini_live: Gemini Live hears the audio directly (better on Bangla-English mixing and
+                 numbers) and answers in text only, so our TTS voice and tools stay the same.
+    """
+    mode = settings.voice_mode.lower()
+    if mode == "pipeline":
+        cfg = settings.llm_config()
+        return {
+            "stt": build_stt(settings),
+            "llm": openai.LLM(
+                model=cfg.model,
+                api_key=cfg.api_key,
+                base_url=cfg.base_url,
+                temperature=cfg.temperature,
+                extra_body=extra_body(cfg),
+            ),
+        }
+    if mode == "gemini_live":
+        if not settings.google_api_key:
+            raise ProviderConfigError("VOICE_MODE=gemini_live needs GOOGLE_API_KEY")
+        from google.genai import types
+
+        return {
+            "llm": google.realtime.RealtimeModel(
+                model=settings.gemini_live_model,
+                api_key=settings.google_api_key,
+                modalities=[types.Modality.TEXT],
+                temperature=0.3,
+                # We store what the customer said, so ask Gemini for a transcript of it.
+                input_audio_transcription=types.AudioTranscriptionConfig(),
+            )
+        }
+    raise ProviderConfigError(
+        f"unknown VOICE_MODE {settings.voice_mode!r} (pipeline | gemini_live)"
+    )

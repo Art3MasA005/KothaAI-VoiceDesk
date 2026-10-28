@@ -19,16 +19,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root, for a
 from livekit import agents  # noqa: E402
 from livekit.agents import Agent, AgentServer, AgentSession, JobContext, llm  # noqa: E402
 from livekit.agents.voice import room_io  # noqa: E402
-from livekit.plugins import openai, silero  # noqa: E402
+from livekit.plugins import silero  # noqa: E402
 
 from agent.barge_in import BargeInTimer  # noqa: E402
 from agent.config import AgentSettings  # noqa: E402
-from agent.providers import build_stt, build_tts  # noqa: E402
+from agent.providers import build_listen_and_think, build_tts  # noqa: E402
 from agent.tools import HttpToolExecutor, open_session  # noqa: E402
 from agent.transcripts import TranscriptWriter  # noqa: E402
 from agent.voice_tools import build_tools  # noqa: E402
 from agent_core.brain import wrap_untrusted  # noqa: E402
-from agent_core.llm import extra_body  # noqa: E402
 from agent_core.prompts import GREETING_BN, system_prompt  # noqa: E402
 
 logger = logging.getLogger("kothabot.voice")
@@ -54,7 +53,10 @@ def turn_handling(s: AgentSettings) -> dict:
         },
         "preemptive_generation": {"enabled": True},
     }
-    if s.turn_detection:  # empty = let LiveKit choose
+    if s.voice_mode == "gemini_live":
+        # The realtime model hears the audio and decides when the customer has finished.
+        options["turn_detection"] = "realtime_llm"
+    elif s.turn_detection:  # empty = let LiveKit choose
         options["turn_detection"] = s.turn_detection
     return options
 
@@ -118,16 +120,8 @@ async def entrypoint(ctx: JobContext) -> None:
 
     ctx.add_shutdown_callback(finish)
 
-    cfg = s.llm_config()
     session = AgentSession(
-        stt=build_stt(s),
-        llm=openai.LLM(
-            model=cfg.model,
-            api_key=cfg.api_key,
-            base_url=cfg.base_url,
-            temperature=cfg.temperature,
-            extra_body=extra_body(cfg),
-        ),
+        **build_listen_and_think(s),
         tts=build_tts(s),
         vad=ctx.proc.userdata["vad"],
         turn_handling=turn_handling(s),

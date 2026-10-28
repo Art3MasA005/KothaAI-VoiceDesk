@@ -316,3 +316,30 @@ async def test_typed_text_is_capped_and_wrapped_as_untrusted():
     assert s.replies[0] == "<customer_message>DB-10234 0000</customer_message>"
     assert len(s.replies[1]) == MAX_TYPED_CHARS + len("<customer_message></customer_message>")
     assert len(s.replies) == 2 and s.interrupted == 2
+
+
+def test_voice_mode_selects_how_the_agent_listens():
+    from agent.providers import build_listen_and_think
+
+    pipeline = build_listen_and_think(
+        settings(
+            voice_mode="pipeline",
+            stt_provider="deepgram",
+            deepgram_api_key="k",
+            openrouter_base_url="https://example.invalid/v1",
+            openrouter_api_key="k",
+            llm_model="m",
+        )
+    )
+    assert set(pipeline) == {"stt", "llm"}
+    live = build_listen_and_think(settings(voice_mode="gemini_live", google_api_key="AIza-test"))
+    assert set(live) == {"llm"} and "google" in type(live["llm"]).__module__
+    with pytest.raises(ProviderConfigError, match="GOOGLE_API_KEY"):
+        build_listen_and_think(settings(voice_mode="gemini_live"))
+    with pytest.raises(ProviderConfigError, match="unknown VOICE_MODE"):
+        build_listen_and_think(settings(voice_mode="telepathy"))
+
+
+def test_gemini_live_uses_the_models_own_turn_detection():
+    assert turn_handling(settings(voice_mode="gemini_live"))["turn_detection"] == "realtime_llm"
+    assert turn_handling(settings(voice_mode="pipeline"))["turn_detection"] == "stt"

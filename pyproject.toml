@@ -15,7 +15,7 @@ dependencies = [
     "asyncpg>=0.30",
     # OpenAI-compatible client, pointed at OpenRouter.
     "openai>=1.50",
-    "livekit-agents[deepgram,openai,sarvam,silero,soniox]~=1.8",
+    "livekit-agents[deepgram,google,openai,sarvam,silero,soniox]~=1.8",
     "edge-tts>=7.3.1",
 ]
 
