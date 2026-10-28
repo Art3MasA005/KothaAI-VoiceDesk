@@ -20,6 +20,7 @@ from livekit import agents  # noqa: E402
 from livekit.agents import Agent, AgentServer, AgentSession, JobContext, llm  # noqa: E402
 from livekit.plugins import openai, silero  # noqa: E402
 
+from agent.barge_in import BargeInTimer  # noqa: E402
 from agent.config import AgentSettings  # noqa: E402
 from agent.providers import build_stt, build_tts  # noqa: E402
 from agent.tools import HttpToolExecutor, open_session  # noqa: E402
@@ -117,6 +118,10 @@ async def entrypoint(ctx: JobContext) -> None:
         vad=ctx.proc.userdata["vad"],
         turn_handling=turn_handling(s),
     )
+
+    barge_in = BargeInTimer()
+    session.on("user_state_changed", barge_in.on_user_state)
+    session.on("agent_state_changed", barge_in.on_agent_state)
 
     @session.on("conversation_item_added")
     def _on_item(event) -> None:
