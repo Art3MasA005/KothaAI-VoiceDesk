@@ -17,6 +17,7 @@ from pydantic import BaseModel, ValidationError
 from backend.app.adapters.base import ShopAdapter
 from backend.app.adapters.mock import MockShopAdapter
 from backend.app.models.agent import (
+    ApprovalRequest,
     CommitRequest,
     EmptyRequest,
     HandoffRequest,
@@ -25,7 +26,7 @@ from backend.app.models.agent import (
     VerifyRequest,
 )
 from backend.app.models.errors import ToolError
-from backend.app.services import actions, handoff, orders, otp, verification
+from backend.app.services import actions, approvals, handoff, orders, otp, verification
 from backend.app.services.audit import record_tool_call
 from backend.app.services.limits import enforce_session_limits
 from backend.app.services.sessions import Session, current_level, lock_session
@@ -48,6 +49,7 @@ TOOLS: dict[str, ToolSpec] = {
     "commit_action": ToolSpec(CommitRequest, actions.commit_action),
     "request_otp": ToolSpec(EmptyRequest, otp.request_otp),
     "verify_otp": ToolSpec(OtpVerifyRequest, otp.verify_otp),
+    "request_approval": ToolSpec(ApprovalRequest, approvals.request_approval),
     "request_human": ToolSpec(
         HandoffRequest, lambda conn, shop, session, req: handoff.request_human(conn, session, req)
     ),

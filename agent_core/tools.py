@@ -77,6 +77,20 @@ TOOL_SPECS: list[dict[str, Any]] = [
         ["code"],
     ),
     _fn(
+        "request_approval",
+        "Submit a refund, partial refund or discount request for a staff member to decide. "
+        "Changes nothing on the order; the customer hears back from staff.",
+        {
+            "type": {"type": "string", "enum": ["refund", "partial_refund", "discount"]},
+            "amount_bdt": {
+                "type": "integer",
+                "description": "Taka asked for; omit for a full refund",
+            },
+            "reason": {"type": "string", "description": "Why, in the customer's words"},
+        },
+        ["type", "reason"],
+    ),
+    _fn(
         "request_human",
         "Hand the conversation to a human staff member.",
         {"reason": {"type": "string", "description": "Short reason, in the customer's words"}},

@@ -114,3 +114,12 @@ async def otp_verify(
     conn: asyncpg.Connection = Depends(get_conn),
 ):
     return await _call(conn, authorization, "verify_otp", payload)
+
+
+@router.post("/approvals")
+async def approvals(
+    payload: Any = Body(None),
+    authorization: str | None = Header(None),
+    conn: asyncpg.Connection = Depends(get_conn),
+):
+    return await _call(conn, authorization, "request_approval", payload)

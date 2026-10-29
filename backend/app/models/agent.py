@@ -84,6 +84,12 @@ class OtpVerifyRequest(StrictModel):
         return digits
 
 
+class ApprovalRequest(StrictModel):
+    type: Literal["refund", "partial_refund", "discount"]
+    amount_bdt: int | None = Field(default=None, ge=1, le=1_000_000)
+    reason: str = Field(min_length=1, max_length=300)
+
+
 class CreateSessionRequest(StrictModel):
     channel: Literal["voice", "chat"] = "voice"
     direction: Literal["inbound", "outbound"] = "inbound"
@@ -142,6 +148,12 @@ class OtpRequested(BaseModel):
 class OtpVerifyResult(BaseModel):
     verified: bool
     attempts_left: int
+
+
+class ApprovalSubmitted(BaseModel):
+    request_id: UUID
+    status: Literal["pending"]
+    already_pending: bool = False
 
 
 class HandoffResult(BaseModel):

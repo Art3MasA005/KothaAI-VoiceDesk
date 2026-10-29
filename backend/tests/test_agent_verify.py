@@ -229,3 +229,10 @@ async def test_order_status_rejects_an_order_id_argument(client, aconn):
 async def test_order_status_unauthorized(client):
     r = await client.get("/agent/v1/order")
     assert r.status_code == 401
+
+
+async def test_a_clean_verification_does_not_touch_the_order_row(client, aconn):
+    before = await aconn.fetchval("select updated_at from orders where id = $1", RAHIM_ORDER)
+    await verified_session(client, aconn, RAHIM_ORDER)
+    after = await aconn.fetchval("select updated_at from orders where id = $1", RAHIM_ORDER)
+    assert after == before  # no spurious "order changed" event in the admin panel

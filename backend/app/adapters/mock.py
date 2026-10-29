@@ -112,7 +112,10 @@ class MockShopAdapter(ShopAdapter):
 
     async def clear_failed_verifications(self, order_id: str) -> None:
         await self.conn.execute(
-            "update orders set verify_failures = 0, verify_failures_at = null where id = $1",
+            # Only when there is something to clear: a no-op UPDATE would still bump updated_at and
+            # make the admin panel's live view show an order "changed" by a mere verification.
+            "update orders set verify_failures = 0, verify_failures_at = null "
+            "where id = $1 and (verify_failures <> 0 or verify_failures_at is not null)",
             order_id,
         )
 
