@@ -20,11 +20,12 @@ from backend.app.models.agent import (
     CommitRequest,
     EmptyRequest,
     HandoffRequest,
+    OtpVerifyRequest,
     PrepareRequest,
     VerifyRequest,
 )
 from backend.app.models.errors import ToolError
-from backend.app.services import actions, handoff, orders, verification
+from backend.app.services import actions, handoff, orders, otp, verification
 from backend.app.services.audit import record_tool_call
 from backend.app.services.limits import enforce_session_limits
 from backend.app.services.sessions import Session, current_level, lock_session
@@ -45,6 +46,8 @@ TOOLS: dict[str, ToolSpec] = {
     ),
     "prepare_action": ToolSpec(PrepareRequest, actions.prepare_action),
     "commit_action": ToolSpec(CommitRequest, actions.commit_action),
+    "request_otp": ToolSpec(EmptyRequest, otp.request_otp),
+    "verify_otp": ToolSpec(OtpVerifyRequest, otp.verify_otp),
     "request_human": ToolSpec(
         HandoffRequest, lambda conn, shop, session, req: handoff.request_human(conn, session, req)
     ),

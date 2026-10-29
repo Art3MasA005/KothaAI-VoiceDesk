@@ -40,6 +40,10 @@ class Settings(BaseSettings):
     shop_domain: str = ""
     # Trust X-Forwarded-For for the client IP. Only behind a proxy that sets it (Render).
     trust_proxy_headers: bool = False
+    # Key for hashing one-time codes (S3). Empty = OTP refused (fail closed).
+    otp_secret: str = ""
+    # n8n (M4) | dev_console (prints codes on the backend terminal; local testing only)
+    otp_delivery: str = "n8n"
 
 
 @lru_cache

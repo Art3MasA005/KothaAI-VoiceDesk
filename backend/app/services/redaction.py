@@ -25,6 +25,12 @@ def mask_phone(phone: str) -> str:
     return phone[:2] + MASK * (len(phone) - 4) + phone[-2:]
 
 
+def mask_email(email: str) -> str:
+    """rahim@example.com -> r•••@example.com"""
+    local, _, domain = email.partition("@")
+    return f"{local[:1]}{MASK * 3}@{domain}" if domain else MASK * 3
+
+
 def redact_text(text: str) -> str:
     text = _PHONE.sub(lambda m: mask_phone(m.group(1)), text)
     text = _EMAIL.sub(lambda m: f"{m.group(1)}{MASK * 3}{m.group(2)}", text)

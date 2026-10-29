@@ -14,6 +14,8 @@ ROUTES: dict[str, tuple[str, str]] = {
     "get_order_status": ("GET", "/agent/v1/order"),
     "prepare_action": ("POST", "/agent/v1/actions/prepare"),
     "commit_action": ("POST", "/agent/v1/actions/commit"),
+    "request_otp": ("POST", "/agent/v1/otp/request"),
+    "verify_otp": ("POST", "/agent/v1/otp/verify"),
     "request_human": ("POST", "/agent/v1/handoff"),
 }
 

@@ -64,6 +64,19 @@ TOOL_SPECS: list[dict[str, Any]] = [
         ["action_id"],
     ),
     _fn(
+        "request_otp",
+        "Email a 6-digit code to the customer's address on file. Needed before an address "
+        "change. The code never comes back to you.",
+        {},
+        [],
+    ),
+    _fn(
+        "verify_otp",
+        "Check the 6-digit code the customer received by email.",
+        {"code": {"type": "string", "description": "The 6 digits the customer reads out"}},
+        ["code"],
+    ),
+    _fn(
         "request_human",
         "Hand the conversation to a human staff member.",
         {"reason": {"type": "string", "description": "Short reason, in the customer's words"}},

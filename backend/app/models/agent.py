@@ -72,6 +72,18 @@ class HandoffRequest(StrictModel):
     reason: str = Field(min_length=1, max_length=300)
 
 
+class OtpVerifyRequest(StrictModel):
+    code: str
+
+    @field_validator("code", mode="before")
+    @classmethod
+    def _normalize_code(cls, v: Any) -> str:
+        digits = re.sub(r"[\s-]", "", ascii_digits(str(v)))
+        if not re.fullmatch(r"\d{6}", digits):
+            raise ValueError("code must be exactly 6 digits")
+        return digits
+
+
 class CreateSessionRequest(StrictModel):
     channel: Literal["voice", "chat"] = "voice"
     direction: Literal["inbound", "outbound"] = "inbound"
@@ -119,6 +131,17 @@ class CommitResult(BaseModel):
     order_id: str
     order_status: str
     replayed: bool = False
+
+
+class OtpRequested(BaseModel):
+    sent: bool
+    masked_email: str
+    expires_in_seconds: int
+
+
+class OtpVerifyResult(BaseModel):
+    verified: bool
+    attempts_left: int
 
 
 class HandoffResult(BaseModel):

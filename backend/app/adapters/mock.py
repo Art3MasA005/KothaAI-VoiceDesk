@@ -43,6 +43,12 @@ class MockShopAdapter(ShopAdapter):
             order_id,
         )
 
+    async def customer_email(self, order_id: str) -> str | None:
+        return await self.conn.fetchval(
+            "select c.email from orders o join customers c on c.id = o.customer_id where o.id = $1",
+            order_id,
+        )
+
     async def set_status(self, order_id: str, status: str, actor: Actor) -> Order:
         before = await self.conn.fetchval("select status::text from orders where id = $1", order_id)
         row = await self.conn.fetchrow(

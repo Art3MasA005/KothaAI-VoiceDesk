@@ -75,6 +75,31 @@ ERRORS: dict[str, ErrorSpec] = {
         "এমন কোনো অপেক্ষমাণ পরিবর্তন পাইনি। পরিবর্তনটা আরেকবার মিলিয়ে নিই?",
         "I couldn't find that pending change. Shall we go over it again?",
     ),
+    "OTP_UNAVAILABLE": ErrorSpec(
+        503,
+        "দুঃখিত, এই মুহূর্তে কোড পাঠানো যাচ্ছে না। একজন কর্মীর সাথে যুক্ত করে দেব?",
+        "Sorry, I can't send a code right now. Shall I connect you with a staff member?",
+    ),
+    "OTP_NOT_REQUESTED": ErrorSpec(
+        409,
+        "আগে আপনার ইমেইলে একটা কোড পাঠাতে হবে।",
+        "First I need to send a code to your email.",
+    ),
+    "OTP_EXPIRED": ErrorSpec(
+        410,
+        "কোডটার মেয়াদ শেষ হয়ে গেছে। নতুন একটা কোড পাঠাব?",
+        "That code has expired. Shall I send a new one?",
+    ),
+    "OTP_ATTEMPTS_EXCEEDED": ErrorSpec(
+        429,
+        "অনেকবার ভুল কোড দেওয়া হয়েছে। নতুন একটা কোড পাঠাতে হবে।",
+        "Too many wrong codes. A new code is needed.",
+    ),
+    "OTP_REQUEST_LIMIT": ErrorSpec(
+        429,
+        "এই কথোপকথনে আর কোড পাঠানো যাবে না। একজন কর্মীর সাথে যুক্ত করে দেব?",
+        "No more codes can be sent in this conversation. Shall I connect you with a staff member?",
+    ),
     "SESSION_LIMIT": ErrorSpec(
         429,
         "এই কথোপকথনের সীমা শেষ হয়েছে। আরও সাহায্য লাগলে নতুন করে যোগাযোগ করুন।",

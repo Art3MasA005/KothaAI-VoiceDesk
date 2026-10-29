@@ -96,3 +96,21 @@ async def handoff(
     conn: asyncpg.Connection = Depends(get_conn),
 ):
     return await _call(conn, authorization, "request_human", payload)
+
+
+@router.post("/otp/request")
+async def otp_request(
+    payload: Any = Body(None),
+    authorization: str | None = Header(None),
+    conn: asyncpg.Connection = Depends(get_conn),
+):
+    return await _call(conn, authorization, "request_otp", payload)
+
+
+@router.post("/otp/verify")
+async def otp_verify(
+    payload: Any = Body(None),
+    authorization: str | None = Header(None),
+    conn: asyncpg.Connection = Depends(get_conn),
+):
+    return await _call(conn, authorization, "verify_otp", payload)

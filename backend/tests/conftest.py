@@ -72,6 +72,34 @@ async def aconn(migrated_db):
     await connection.close()
 
 
+class OtpOutbox:
+    """Records codes the backend 'sends', instead of emailing anyone."""
+
+    def __init__(self):
+        self.sent: list[dict] = []
+        self.fail = False
+
+    async def send(self, *, email, order_id, code):
+        from backend.app.services.otp_delivery import OtpDeliveryError
+
+        if self.fail:
+            raise OtpDeliveryError("test failure")
+        self.sent.append({"email": email, "order_id": order_id, "code": code})
+
+
+@pytest.fixture(autouse=True)
+def otp_outbox(monkeypatch):
+    from backend.app.config import Settings
+    from backend.app.services import otp
+
+    outbox = OtpOutbox()
+    settings = Settings(_env_file=None, otp_secret="test-otp-secret", otp_delivery="test")
+    monkeypatch.setattr(otp, "_settings", lambda: settings)
+    monkeypatch.setattr(otp, "_sender", lambda _settings: outbox)
+    outbox.settings = settings
+    return outbox
+
+
 @pytest.fixture
 def llm():
     """The scripted LLM the chat endpoint uses in tests; set `llm.rounds` per test."""

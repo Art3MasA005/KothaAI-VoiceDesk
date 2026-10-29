@@ -37,6 +37,9 @@ class ShopAdapter(ABC):
     async def customer_phone(self, order_id: str) -> str | None: ...
 
     @abstractmethod
+    async def customer_email(self, order_id: str) -> str | None: ...
+
+    @abstractmethod
     async def set_status(self, order_id: str, status: str, actor: Actor) -> Order:
         """Change the status and write an order_events row for `actor`."""
 
