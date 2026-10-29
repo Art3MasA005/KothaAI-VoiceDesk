@@ -24,12 +24,15 @@ def _fn(name: str, description: str, properties: dict[str, Any], required: list[
 TOOL_SPECS: list[dict[str, Any]] = [
     _fn(
         "verify_caller",
-        "Verify the customer owns an order. Required before any order detail or change.",
+        "Verify the customer owns an order. Required before any order detail or change. Call "
+        "it only once the customer has said both the order number and the 4 phone digits; "
+        "every wrong try uses one of 3 attempts.",
         {
             "order_id": {"type": "string", "description": "Order number, e.g. DB-10234"},
             "phone_last4": {
                 "type": "string",
-                "description": "Last 4 digits of the customer's phone number",
+                "description": "Last 4 digits of the customer's phone number, exactly as the "
+                "customer said them. Never guess or fill in digits they have not said.",
             },
         },
         ["order_id", "phone_last4"],

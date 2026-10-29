@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import sys
+import time
 from pathlib import Path
 
 import httpx
@@ -28,6 +29,7 @@ from agent.providers import build_voice_models  # noqa: E402
 from agent.tools import HttpToolExecutor, open_session  # noqa: E402
 from agent.transcripts import TranscriptWriter  # noqa: E402
 from agent.voice_tools import build_tools  # noqa: E402
+from agent.watchdog import ResponseWatchdog  # noqa: E402
 from agent_core.brain import wrap_untrusted  # noqa: E402
 from agent_core.prompts import GOODBYE_LIMIT_BN, GREETING_BN, system_prompt  # noqa: E402
 from agent_core.redaction import install_log_redaction  # noqa: E402
@@ -103,6 +105,12 @@ def prewarm(proc: agents.JobProcess) -> None:
 server.setup_fnc = prewarm
 
 
+async def watch_responses(watchdog: ResponseWatchdog) -> None:
+    while True:
+        await asyncio.sleep(1)
+        watchdog.check(time.time())
+
+
 async def end_call_at_limit(ctx: JobContext, session: AgentSession, limit_seconds: int) -> None:
     """Say goodbye shortly before the call-length limit, then end the job (PRD S10)."""
     await asyncio.sleep(max(0, limit_seconds - 20))
@@ -151,6 +159,9 @@ async def entrypoint(ctx: JobContext) -> None:
     barge_in = BargeInTimer()
     session.on("user_state_changed", barge_in.on_user_state)
     session.on("agent_state_changed", barge_in.on_agent_state)
+    watchdog = ResponseWatchdog()
+    session.on("user_state_changed", watchdog.on_user_state)
+    session.on("agent_state_changed", watchdog.on_agent_state)
 
     @session.on("conversation_item_added")
     def _on_item(event) -> None:
@@ -165,10 +176,11 @@ async def entrypoint(ctx: JobContext) -> None:
             text_input=room_io.TextInputOptions(text_input_cb=on_typed_text)
         ),
     )
-    # Kept on ctx so the task is not garbage-collected mid-call.
+    # Kept on ctx so the tasks are not garbage-collected mid-call.
     ctx.proc.userdata["call_limit"] = asyncio.ensure_future(
         end_call_at_limit(ctx, session, s.max_call_seconds)
     )
+    ctx.proc.userdata["watchdog"] = asyncio.ensure_future(watch_responses(watchdog))
 
 
 if __name__ == "__main__":

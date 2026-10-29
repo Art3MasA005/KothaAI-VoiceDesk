@@ -28,6 +28,20 @@ text, so transcripts and debugging work as before.
 
 **Way back:** `VOICE_MODE=pipeline` restores Deepgram + OpenRouter LLM + Sarvam, fully supported.
 
+### Open issue: the agent sometimes goes silent (Gemini Live)
+
+In three live test calls the customer finished speaking and Gemini answered 35 s later or not
+at all (backend audit and transcript timestamps). Nothing in the worker logs explains it.
+What was tried:
+- Synthetic callers interrupting with an order number (`eval/voice_bargein.py --mode tool`),
+  clean and with background noise (`--noise 300`): 12/12 answered in 2-10 s. Not reproduced.
+- Our own VAD ending turns (Gemini's activity detection disabled): Gemini 3.1 never answered
+  ("generate_reply timed out" on every turn with livekit-agents 1.8.9). Reverted.
+
+Now in place: `agent/watchdog.py` logs a warning when no answer follows 10 s after the
+customer stops, and how long recovery took, so the next stall leaves timings. Fallbacks if it
+keeps happening: `VOICE_MODE=pipeline`, or a newer livekit-agents / Gemini Live model.
+
 ## 2026-10-29 · STT: Deepgram instead of Soniox (pipeline mode)
 
 Soniox (the PRD's primary) has no free credit left on the account (HTTP 402), so the

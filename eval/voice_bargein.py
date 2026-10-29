@@ -5,6 +5,9 @@ Barge-in:    while the agent is mid-answer, the customer speaks a real sentence.
              gap seen here is only indicative, since a pause between sentences looks the same.
 Backchannel: while the agent is mid-answer, the customer says a one-word "জি" / "আচ্ছা". The
              agent should not be derailed: it may pause briefly but must carry on speaking.
+Tool:        while the agent is mid-answer, the customer gives an order number and phone digits.
+             The agent must verify and speak again; a silent agent here is the freeze seen in
+             live calls (a tool result stuck behind a paused, never-finished speech).
 
 The voice is synthetic and clean, so this is evidence, not a replacement for human test calls.
 Needs the backend and the voice worker running.
@@ -20,12 +23,16 @@ import time
 
 import httpx
 from livekit import rtc
-from voice_smoke import FRAME, RATE, SPEECH_RMS, rms, synthesize  # noqa: F401
+from voice_smoke import RATE, SPEECH_RMS, SyntheticMic, rms, synthesize
 
 QUESTION = "আপনি কী কী কাজে আমাকে সাহায্য করতে পারেন? একটু বিস্তারিত বলুন।"
 INTERRUPTION = "থামুন, থামুন, আমি আমার অর্ডার নম্বরটা বলছি।"
 BACKCHANNEL = "জি"
+# Said in two parts with a pause, as callers do; the pause is what arms false-interruption.
+ORDER = ("আমার অর্ডার নম্বর ডিবি ওয়ান জিরো টু ফোর ওয়ান।", "ফোনের শেষ চার সংখ্যা জিরো জিরো জিরো ওয়ান।")
+ORDER_PAUSE = bytes(RATE * 2 * 6 // 5)  # 1.2 s of silence
 GAP = 0.3  # silence longer than this ends a run of agent speech
+REPLY_WAIT = 20.0  # seconds the agent gets to verify and answer after the customer stops
 
 
 def runs(times: list[float]) -> list[tuple[float, float]]:
@@ -39,13 +46,7 @@ def runs(times: list[float]) -> list[tuple[float, float]]:
     return out
 
 
-async def say(source: rtc.AudioSource, pcm: bytes) -> None:
-    for start in range(0, len(pcm) // 2, FRAME):
-        chunk = pcm[start * 2 : (start + FRAME) * 2].ljust(FRAME * 2, b"\x00")
-        await source.capture_frame(rtc.AudioFrame(chunk, RATE, 1, FRAME))
-
-
-async def scenario(url: str, interject: bytes, label: str) -> dict:
+async def scenario(url: str, interject: bytes, label: str, noise_rms: float = 0.0) -> dict:
     async with httpx.AsyncClient(base_url=url, timeout=15) as http:
         join = (await http.post("/voice/token")).json()
     audio_at: list[float] = []
@@ -67,6 +68,7 @@ async def scenario(url: str, interject: bytes, label: str) -> dict:
     await room.local_participant.publish_track(
         mic, rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_MICROPHONE)
     )
+    customer = SyntheticMic(source, noise_rms)
 
     async def quiet_for(seconds: float, limit: float) -> bool:
         end = time.perf_counter() + limit
@@ -82,8 +84,7 @@ async def scenario(url: str, interject: bytes, label: str) -> dict:
             result["note"] = "no greeting heard (worker running?)"
             return result
         seen = len(audio_at)
-        await say(source, await synthesize(QUESTION))
-        await say(source, bytes(RATE * 2))  # 1 s of silence closes the customer's turn
+        await customer.say(await synthesize(QUESTION))
         # Wait for the answer to start, then let it play for a moment so we interrupt mid-speech.
         end = time.perf_counter() + 25
         while len(audio_at) == seen and time.perf_counter() < end:  # noqa: ASYNC110
@@ -97,8 +98,16 @@ async def scenario(url: str, interject: bytes, label: str) -> dict:
             return result
 
         t_start = time.perf_counter()
-        await say(source, interject)
-        await say(source, bytes(RATE * 2))
+        t_spoken = await customer.say(interject)
+        if label.startswith("tool"):
+            end = t_spoken + REPLY_WAIT
+            while time.perf_counter() < end:  # noqa: ASYNC110
+                if any(t > t_spoken + 0.5 for t in audio_at):
+                    break
+                await asyncio.sleep(0.1)
+            replies = [t for t in audio_at if t > t_spoken + 0.5]
+            result.update(ok=True, reply_ms=(replies[0] - t_spoken) * 1000 if replies else None)
+            return result
         await asyncio.sleep(6)  # let the agent react and (if backchannel) resume
 
         after = [t for t in audio_at if t >= t_start - 0.05]
@@ -115,27 +124,41 @@ async def scenario(url: str, interject: bytes, label: str) -> dict:
         )
         return result
     finally:
+        customer.close()
         await room.disconnect()
 
 
 async def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", default="both", choices=["bargein", "backchannel", "both"])
+    parser.add_argument(
+        "--mode", default="both", choices=["bargein", "backchannel", "tool", "both", "all"]
+    )
     parser.add_argument("--url", default="http://127.0.0.1:8010")
     parser.add_argument("--reps", type=int, default=2)
+    parser.add_argument(
+        "--noise", type=float, default=0.0, help="background noise RMS (int16), e.g. 300"
+    )
     args = parser.parse_args()
 
     interruption = await synthesize(INTERRUPTION)
     backchannel = await synthesize(BACKCHANNEL)
+    order = await synthesize(ORDER[0]) + ORDER_PAUSE + await synthesize(ORDER[1])
     failed = 0
-    for mode, pcm in (("bargein", interruption), ("backchannel", backchannel)):
-        if args.mode not in (mode, "both"):
+    for mode, pcm in (("bargein", interruption), ("backchannel", backchannel), ("tool", order)):
+        wanted = {"all": True, "both": mode != "tool"}.get(args.mode, args.mode == mode)
+        if not wanted:
             continue
         for rep in range(args.reps):
-            r = await scenario(args.url, pcm, f"{mode} #{rep + 1}")
+            r = await scenario(args.url, pcm, f"{mode} #{rep + 1}", args.noise)
             if not r["ok"]:
                 print(f"{r['label']}: could not test: {r['note']}")
                 failed += 1
+            elif mode == "tool":
+                if r["reply_ms"] is None:
+                    print(f"{r['label']}: FROZE, no agent speech within {REPLY_WAIT:.0f} s")
+                    failed += 1
+                else:
+                    print(f"{r['label']}: agent answered {r['reply_ms']:.0f} ms after the customer")
             elif mode == "bargein":
                 print(
                     f"{r['label']}: agent audio stopped {r['stop_ms']:.0f} ms after the customer "

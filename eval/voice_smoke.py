@@ -33,10 +33,13 @@ VOICE = "bn-BD-PradeepNeural"
 
 class SyntheticMic:
     """Streams audio like a real microphone: speech when asked, silence the rest of the time.
-    Servers that detect end of speech from the audio itself (Gemini Live) need that silence."""
+    Servers that detect end of speech from the audio itself (Gemini Live) need that silence.
+    `noise_rms` adds steady background noise (a fan, a room) to every frame, as real mics do."""
 
-    def __init__(self, source: rtc.AudioSource) -> None:
+    def __init__(self, source: rtc.AudioSource, noise_rms: float = 0.0) -> None:
         self.source = source
+        self.noise_rms = noise_rms
+        self.rng = np.random.default_rng(7)
         self.queue: asyncio.Queue[tuple[bytes, asyncio.Future]] = asyncio.Queue()
         self.task = asyncio.ensure_future(self._run())
 
@@ -46,16 +49,24 @@ class SyntheticMic:
         await self.queue.put((pcm, done))
         return await done
 
+    def _frame(self, chunk: bytes) -> rtc.AudioFrame:
+        if self.noise_rms:
+            samples = np.frombuffer(chunk, dtype=np.int16).astype(np.float64)
+            samples += self.rng.normal(0.0, self.noise_rms, samples.size)
+            chunk = np.clip(samples, -32768, 32767).astype(np.int16).tobytes()
+        return rtc.AudioFrame(chunk, RATE, 1, FRAME)
+
     async def _run(self) -> None:
-        silence = rtc.AudioFrame(bytes(FRAME * 2), RATE, 1, FRAME)
+        silence = bytes(FRAME * 2)
         while True:
             if self.queue.empty():
-                await self.source.capture_frame(silence)  # paced in real time by the source
+                # paced in real time by the source
+                await self.source.capture_frame(self._frame(silence))
                 continue
             pcm, done = self.queue.get_nowait()
             for start in range(0, len(pcm) // 2, FRAME):
                 chunk = pcm[start * 2 : (start + FRAME) * 2].ljust(FRAME * 2, b"\x00")
-                await self.source.capture_frame(rtc.AudioFrame(chunk, RATE, 1, FRAME))
+                await self.source.capture_frame(self._frame(chunk))
             done.set_result(time.perf_counter())
 
     def close(self) -> None:
