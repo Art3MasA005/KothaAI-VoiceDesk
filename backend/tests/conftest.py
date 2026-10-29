@@ -72,6 +72,18 @@ async def aconn(migrated_db):
     await connection.close()
 
 
+@pytest.fixture
+def factory(aconn):
+    """A connection factory that hands out the rolled-back test connection, like the app's pool."""
+    from contextlib import asynccontextmanager
+
+    @asynccontextmanager
+    async def same():
+        yield aconn
+
+    return same
+
+
 class OtpOutbox:
     """Records codes the backend 'sends', instead of emailing anyone."""
 

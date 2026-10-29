@@ -22,3 +22,9 @@ FILLER_BN = "একটু দেখছি…"
 @cache
 def system_prompt() -> str:
     return (Path(__file__).parent / "system.md").read_text(encoding="utf-8").strip()
+
+
+@cache
+def summary_prompt() -> str:
+    """Instructions for the after-call summary and outcome (F5)."""
+    return (Path(__file__).parent / "summary.md").read_text(encoding="utf-8").strip()

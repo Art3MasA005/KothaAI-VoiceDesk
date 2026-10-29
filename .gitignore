@@ -20,3 +20,6 @@ eval/stt_clips/*.webm
 eval/stt_clips/*.aac
 eval/stt_clips/*.opus
 eval/tts_samples/
+
+# n8n workflow copies with the real webhook secret filled in
+n8n/*.local.json

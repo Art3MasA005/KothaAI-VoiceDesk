@@ -1,10 +1,12 @@
-"""Human handoff (F4). M1 creates the ticket; M4 adds the AI summary and the Telegram alert."""
+"""Human handoff (F4). The ticket and its Telegram alert are queued together; the AI summary is
+added to the ticket when the conversation ends (services/postprocess.py)."""
 
 from __future__ import annotations
 
 import asyncpg
 
 from backend.app.models.agent import HandoffRequest, HandoffResult
+from backend.app.services.events import enqueue
 from backend.app.services.redaction import redact_text
 from backend.app.services.sessions import Session
 
@@ -26,5 +28,18 @@ async def request_human(
         session.verified_order_id,
         reason,
         reason,
+    )
+    # Alert now, not when the chat ends: a person is needed while the customer may still wait.
+    await enqueue(
+        conn,
+        "handoff.created",
+        f"ticket:{ticket_id}",
+        {
+            "ticket_id": ticket_id,
+            "reason": reason,
+            "order_id": session.verified_order_id,
+            "channel": session.channel,
+            "session_id": str(session.id),
+        },
     )
     return HandoffResult(ticket_id=ticket_id)

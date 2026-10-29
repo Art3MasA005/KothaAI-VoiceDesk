@@ -177,3 +177,31 @@ async def test_buttons_only_work_for_the_owning_chat(client, aconn, llm):
 async def test_buttons_need_a_session(client):
     r = await client.post("/chat/actions/00000000-0000-0000-0000-000000000000/confirm")
     assert r.status_code == 401
+
+
+# --- POST /chat/end (M4): the visitor closes the chat ---------------------------------------
+
+
+async def test_ending_a_chat_closes_the_session_and_the_cookie(client, aconn):
+    await client.post("/chat/sessions")
+    r = await client.post("/chat/end")
+    assert r.status_code == 200 and r.json() == {"ok": True}
+    status, ended = await aconn.fetchrow(
+        "select status, ended_at is not null from call_sessions order by started_at desc limit 1"
+    )
+    assert (status, ended) == ("ended", True)
+    # The session is over: the same token no longer works anywhere.
+    assert (await client.post("/chat/messages", json={"text": "hi"})).status_code == 401
+
+
+async def test_ending_without_a_session_is_refused(client):
+    r = await client.post("/chat/end")
+    assert r.status_code == 401 and r.json()["code"] == "UNAUTHORIZED"
+
+
+async def test_ending_twice_is_refused_the_second_time(client):
+    await client.post("/chat/sessions")
+    cookie = client.cookies.get("kb_chat")
+    assert (await client.post("/chat/end")).status_code == 200
+    client.cookies.set("kb_chat", cookie, path="/chat")
+    assert (await client.post("/chat/end")).status_code == 401

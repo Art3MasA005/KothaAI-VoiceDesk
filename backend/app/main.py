@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import asyncio
+import contextlib
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -13,6 +16,7 @@ from backend.app.api import agent, chat, voice
 from backend.app.config import get_settings
 from backend.app.db import create_pool
 from backend.app.models.errors import ToolError
+from backend.app.services.background import run_forever, summary_llm
 from backend.app.services.limits import default_limiters
 
 
@@ -20,7 +24,18 @@ from backend.app.services.limits import default_limiters
 async def lifespan(app: FastAPI):
     settings = get_settings()
     app.state.pool = await create_pool(settings.database_url) if settings.database_url else None
+    client = httpx.AsyncClient()
+    loop = None
+    if app.state.pool is not None and settings.background_jobs:
+        loop = asyncio.create_task(
+            run_forever(app.state.pool.acquire, client, summary_llm(settings), settings)
+        )
     yield
+    if loop is not None:
+        loop.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await loop
+    await client.aclose()
     if app.state.pool is not None:
         await app.state.pool.close()
 
@@ -51,10 +66,18 @@ def create_app() -> FastAPI:
     app.include_router(voice.router)
 
     @app.get("/health")
-    async def health() -> dict[str, str]:
-        # M4 extends this with a small Supabase query so the keep-alive ping also wakes the
-        # database.
-        return {"status": "ok"}
+    async def health(request: Request) -> JSONResponse:
+        # The keep-alive ping (n8n cron) hits this; the query also keeps the free Supabase
+        # project from pausing. A failure says only that, never why.
+        pool = getattr(request.app.state, "pool", None)
+        if pool is None:
+            return JSONResponse({"status": "ok", "db": "not_configured"})
+        try:
+            async with pool.acquire() as conn:
+                await conn.fetchval("select 1")
+        except Exception:
+            return JSONResponse({"status": "degraded", "db": "down"}, status_code=503)
+        return JSONResponse({"status": "ok", "db": "ok"})
 
     # Developer test page for browser voice calls; the real customer page is built in M5.
     test_page = Path(__file__).resolve().parents[2] / "web" / "voice-test"

@@ -1,0 +1,88 @@
+{
+  "name": "KothaBot - handoff alert",
+  "nodes": [
+    {
+      "id": "b232ab0f-5bee-5804-b82d-e613f0a12878",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kothabot-handoff",
+        "responseMode": "lastNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "webhookId": "23c9a91b-1fdf-511e-8b19-9739aceb5792"
+    },
+    {
+      "id": "4e573dfb-03ed-5f3d-a39c-6e0b2f543d6c",
+      "name": "Verify signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// KothaBot webhook check: the body of the \"Verify signature\" Code node (\"Run Once for All Items\").\n// Throws unless the request was signed by the KothaBot backend with the shared secret and is\n// fresh; otherwise passes the parsed event on. Nothing in a workflow may read the request before\n// this node (the generator wires it directly after the webhook, and a test enforces that).\n// Signature: X-KothaBot-Signature = \"v1=\" + HMAC-SHA256(secret, `${timestamp}.${rawBody}`).\n// No require('crypto'): n8n's Code node sandbox disallows built-in modules unless the operator sets\n// NODE_FUNCTION_ALLOW_BUILTIN, and we cannot count on that. So HMAC-SHA256 is spelled out below;\n// a test checks it against the backend's Python hmac.\nconst K = new Uint32Array([\n  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,\n  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,\n  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,\n  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,\n  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,\n  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,\n  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,\n  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,\n]);\n\nfunction sha256(bytes) {\n  const h = new Uint32Array([\n    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,\n  ]);\n  const padded = new Uint8Array(((bytes.length + 9 + 63) >> 6) << 6);\n  padded.set(bytes);\n  padded[bytes.length] = 0x80;\n  const view = new DataView(padded.buffer);\n  view.setUint32(padded.length - 8, Math.floor((bytes.length * 8) / 0x100000000));\n  view.setUint32(padded.length - 4, (bytes.length * 8) >>> 0);\n  const w = new Uint32Array(64);\n  const rotr = (x, n) => (x >>> n) | (x << (32 - n));\n  for (let off = 0; off < padded.length; off += 64) {\n    for (let i = 0; i < 16; i++) w[i] = view.getUint32(off + i * 4);\n    for (let i = 16; i < 64; i++) {\n      const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);\n      const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);\n      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;\n    }\n    let [a, b, c, d, e, f, g, hh] = h;\n    for (let i = 0; i < 64; i++) {\n      const t1 = (hh + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) >>> 0;\n      const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;\n      hh = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;\n    }\n    [a, b, c, d, e, f, g, hh].forEach((v, i) => { h[i] = (h[i] + v) >>> 0; });\n  }\n  const out = new Uint8Array(32);\n  const outView = new DataView(out.buffer);\n  h.forEach((v, i) => outView.setUint32(i * 4, v));\n  return out;\n}\n\nfunction hmacSha256Hex(key, message) {\n  let k = Buffer.from(key, 'utf8');\n  if (k.length > 64) k = Buffer.from(sha256(k));\n  const inner = new Uint8Array(64);\n  const outer = new Uint8Array(64);\n  for (let i = 0; i < 64; i++) {\n    const kb = i < k.length ? k[i] : 0;\n    inner[i] = kb ^ 0x36;\n    outer[i] = kb ^ 0x5c;\n  }\n  const msg = Buffer.from(message, 'utf8');\n  const innerHash = sha256(Buffer.concat([inner, msg]));\n  return Buffer.from(sha256(Buffer.concat([outer, innerHash]))).toString('hex');\n}\n\n// Compare without stopping at the first differing character.\nfunction sameString(a, b) {\n  let diff = a.length ^ b.length;\n  for (let i = 0; i < Math.max(a.length, b.length); i++) {\n    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);\n  }\n  return diff === 0;\n}\n\n// Paste the same value as the backend's N8N_WEBHOOK_SECRET. Self-hosted n8n that allows env\n// access in nodes can set KOTHABOT_WEBHOOK_SECRET instead. The placeholder never matches.\nlet secret = 'PASTE_N8N_WEBHOOK_SECRET_HERE';\ntry {\n  if ($env.KOTHABOT_WEBHOOK_SECRET) secret = $env.KOTHABOT_WEBHOOK_SECRET;\n} catch (e) {\n  // env access is blocked in this n8n: use the pasted value\n}\n\nconst headers = $input.first().json.headers || {};\nconst timestamp = String(headers['x-kothabot-timestamp'] || '');\nconst signature = String(headers['x-kothabot-signature'] || '');\n// The signature covers the exact bytes the backend sent, so use the raw body, not parsed JSON.\nconst body = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8');\n\nconst expected = 'v1=' + hmacSha256Hex(secret, `${timestamp}.${body}`);\nconst fresh = Math.abs(Date.now() / 1000 - Number(timestamp)) <= 300;\nif (!(sameString(expected, signature) && fresh)) {\n  throw new Error('Bad or stale KothaBot signature');\n}\nreturn [{ json: JSON.parse(body) }];\n"
+      }
+    },
+    {
+      "id": "b85c437a-b700-54a6-93ba-471eaaf708bc",
+      "name": "Telegram alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "REPLACE_WITH_TELEGRAM_CHAT_ID",
+        "text": "=Handoff #{{ $json.data.ticket_id }} ({{ $json.data.channel }})\nOrder: {{ $json.data.order_id || 'not verified' }}\nReason: {{ String($json.data.reason).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify signature": {
+      "main": [
+        [
+          {
+            "node": "Telegram alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

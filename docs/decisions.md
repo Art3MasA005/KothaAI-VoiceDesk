@@ -107,3 +107,46 @@ and to mention the code only after it returns ok. Two runs of RT19–RT21 after 
 and in both the code was really sent before the customer was told (attempts counted down from
 an existing code). The M6 scenario suite will keep measuring it.
 
+
+## 2026-10-30 · M4: post-conversation processing and n8n
+
+- **Outbox table (`outbound_events`) is a 14th table.** The PRD lists 13. Rule 17 says nothing
+  on the live path waits for n8n, and an n8n outage or a backend restart must not lose an alert.
+  A queue written in the same transaction as the thing it describes, drained by a background
+  loop with backoff (5 s, 30 s, 2 min, 10 min, 1 h, then `failed`), gives both. Payloads hold
+  ids and text, never an email address: the recipient is looked up at send time.
+- **OTP email is the one direct call.** The customer is waiting for the code and a code must not
+  be stored in a table, so `OTP_DELIVERY=n8n` posts one signed event with a 5-second timeout and
+  no retry. If n8n is down the request fails and the agent says so. This relaxes rule 17 for
+  this single event and nothing else.
+- **Handoff alert is queued when the ticket is created**, not when the chat ends. The PRD
+  acceptance ("within 30 seconds of the conversation ending") is met either way; alerting early
+  matters because the customer may still be waiting. The ticket's `summary` starts as the
+  reason and is replaced by the AI summary when the conversation ends.
+- **Chats have no hang-up**, so a session with no turn or tool call for `SESSION_IDLE_MINUTES`
+  (15) is closed as `abandoned` by the loop. This also covers a voice worker that died without
+  calling `/sessions/end`. `POST /chat/end` lets the widget close a chat explicitly.
+- **The summary is written by the backend, from the redacted transcript**, with the same
+  OpenRouter model (temperature 0). The transcript is wrapped as data and a closing tag inside it
+  is neutralised. `actions_taken` comes from `order_events` and the audit log, never from the
+  model. After 3 failed model tries a plain fallback record (`follow_up_needed = true`) is stored,
+  so every finished conversation has an outcome.
+- **A summary email goes only to a verified customer** (the address on the order). Unverified
+  conversations get an outcome but no email.
+- **n8n workflows are generated** by `n8n/build_workflows.py` from one shared verifier
+  (`n8n/verify_signature.js`). The verifier runs under Node in the test suite against signatures
+  made by the Python backend. The workflow JSON itself has not been imported into a live n8n by
+  the tests; `n8n/README.md` lists the manual check. It has since been imported into a live n8n,
+  which refused `require('crypto')` in Code nodes; the verifier now carries its own HMAC-SHA256
+  (tests compare it with Python's `hmac`, including keys over 64 bytes and multi-block bodies).
+- **Summaries are written only for sessions that ended in the last 24 hours** (`SUMMARY_MAX_AGE`).
+  On the first start after migration 0007 the loop found dozens of old test sessions and spent
+  model credit summarizing all of them; with real customers the same backlog would mean emails
+  about conversations that ended days ago. Idle sessions are still closed whatever their age.
+- **Left for M5:** the approval-decision email. It needs the admin approve/reject endpoint,
+  which does not exist yet; `approval.decided` is reserved in `events.PATHS`.
+- **M4 gate measured (2026-10-29):** 3 handoffs through the real queue (ticket created, event in
+  `outbound_events`, `deliver_due` on the 5 s tick, signed POST to n8n, Telegram send) reached
+  n8n in 1.5 to 9.1 s and finished in 2.3 to 10.0 s, all `success`; the gate is under 30 s. The
+  delay is dominated by where in the 5 s tick the event lands. Measured from a laptop against a
+  Supabase database in eu-west-1, so a deployed backend should be no slower.

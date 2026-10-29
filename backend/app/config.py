@@ -46,6 +46,11 @@ class Settings(BaseSettings):
     otp_secret: str = ""
     # n8n (M4) | dev_console (prints codes on the backend terminal; local testing only)
     otp_delivery: str = "n8n"
+    # Background loop (M4): closes idle sessions, writes summaries, delivers n8n events.
+    # Off in tests and on a second instance that should only serve requests.
+    background_jobs: bool = True
+    # A session with no turn or tool call for this long is closed (chats have no hang-up).
+    session_idle_minutes: int = 15
     # Minimum cosine similarity for a confident KB answer; chosen by eval/kb_eval.py.
     kb_min_score: float = 0.5
 

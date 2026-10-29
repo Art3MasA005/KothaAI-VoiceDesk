@@ -24,6 +24,7 @@ TABLES = {
     "transcripts",
     "call_outcomes",
     "tickets",
+    "outbound_events",  # M4: durable queue for n8n events (docs/decisions.md)
 }
 
 
@@ -45,7 +46,7 @@ def new_session(conn):
 # --- schema ---------------------------------------------------------------------------------
 
 
-def test_exactly_the_thirteen_prd_tables_exist(conn):
+def test_exactly_the_expected_tables_exist(conn):
     rows = conn.execute(
         "select table_name from information_schema.tables "
         "where table_schema = 'public' and table_type = 'BASE TABLE'"

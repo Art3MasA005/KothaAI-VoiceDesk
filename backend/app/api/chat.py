@@ -38,7 +38,7 @@ from backend.app.services.chat import (
 )
 from backend.app.services.limits import MAX_CHAT_MESSAGES, chat_messages_used, client_ip
 from backend.app.services.output import sanitize_agent_text
-from backend.app.services.sessions import Session, authenticate, create_session
+from backend.app.services.sessions import Session, authenticate, create_session, end_session
 from backend.app.services.tools import run_tool
 
 router = APIRouter(prefix="/chat", tags=["chat"])
@@ -98,6 +98,18 @@ async def open_chat(
         samesite="lax",
         path="/chat",
     )
+    return response
+
+
+@router.post("/end")
+async def end_chat(request: Request, conn: asyncpg.Connection = Depends(get_conn)):
+    """The visitor closed the chat; the summary is written in the background."""
+    session = await _chat_session(conn, request)
+    if session is None:
+        return _error("UNAUTHORIZED")
+    await end_session(conn, session.id)
+    response = JSONResponse({"ok": True})
+    response.delete_cookie(COOKIE, path="/chat")
     return response
 
 

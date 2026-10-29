@@ -16,6 +16,7 @@ from backend.app.models.voice import TranscriptTurn, VoiceToken
 from backend.app.services.chat import append_turn
 from backend.app.services.limits import client_ip
 from backend.app.services.sessions import authenticate
+from backend.app.services.sessions import end_session as close_session
 from backend.app.services.voice import VoiceNotConfigured, mint_join_token
 
 router = APIRouter(tags=["voice"])
@@ -82,7 +83,5 @@ async def end_session(
     session = await authenticate(conn, _bearer(authorization))
     if session is None:
         return _error("UNAUTHORIZED")
-    await conn.execute(
-        "update call_sessions set status = 'ended', ended_at = now() where id = $1", session.id
-    )
+    await close_session(conn, session.id)
     return {"ok": True}

@@ -91,6 +91,15 @@ async def lock_session(conn: asyncpg.Connection, session_id: UUID) -> Session | 
     return _session(row) if row else None
 
 
+async def end_session(conn: asyncpg.Connection, session_id: UUID) -> None:
+    """Close a session so its token stops working; the background loop then summarizes it."""
+    await conn.execute(
+        "update call_sessions set status = 'ended', ended_at = now() "
+        "where id = $1 and status = 'active'",
+        session_id,
+    )
+
+
 async def current_level(conn: asyncpg.Connection, session_id: UUID) -> str | None:
     return await conn.fetchval(
         "select verification_level::text from call_sessions where id = $1", session_id
