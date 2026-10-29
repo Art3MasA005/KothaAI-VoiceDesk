@@ -46,6 +46,8 @@ class AgentSettings(BaseSettings):
     interruption_min_words: int = 0
     interruption_mode: str = "vad"  # vad | adaptive
     false_interruption_timeout: float = 0.8
+    # PRD S10: calls end after this long; the backend refuses tool calls past it too.
+    max_call_seconds: int = 480
     turn_detection: str = "stt"  # stt | vad | empty = let LiveKit choose
 
     def llm_config(self) -> LLMConfig:

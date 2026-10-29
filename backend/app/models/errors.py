@@ -75,6 +75,16 @@ ERRORS: dict[str, ErrorSpec] = {
         "এমন কোনো অপেক্ষমাণ পরিবর্তন পাইনি। পরিবর্তনটা আরেকবার মিলিয়ে নিই?",
         "I couldn't find that pending change. Shall we go over it again?",
     ),
+    "SESSION_LIMIT": ErrorSpec(
+        429,
+        "এই কথোপকথনের সীমা শেষ হয়েছে। আরও সাহায্য লাগলে নতুন করে যোগাযোগ করুন।",
+        "This conversation has reached its limit. Please start a new one if you need more help.",
+    ),
+    "RATE_LIMITED": ErrorSpec(
+        429,
+        "একসাথে অনেক অনুরোধ এসেছে। একটু পরে আবার চেষ্টা করুন।",
+        "Too many requests at once. Please try again in a moment.",
+    ),
     "ACTION_EXPIRED": ErrorSpec(
         410,
         "পরিবর্তনটার সময় পেরিয়ে গেছে। আরেকবার মিলিয়ে নিই?",

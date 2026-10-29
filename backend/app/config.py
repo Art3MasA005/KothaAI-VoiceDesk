@@ -33,6 +33,13 @@ class Settings(BaseSettings):
     voice_token_ttl_seconds: int = 600
     # Secure cookies need HTTPS; browsers also accept them on http://localhost.
     chat_cookie_secure: bool = True
+    # Browser origins allowed to call the API with cookies (comma-separated). Empty = same
+    # origin only.
+    cors_origins: str = ""
+    # Links the agent may send in chat; every other URL is removed (S14).
+    shop_domain: str = ""
+    # Trust X-Forwarded-For for the client IP. Only behind a proxy that sets it (Render).
+    trust_proxy_headers: bool = False
 
 
 @lru_cache

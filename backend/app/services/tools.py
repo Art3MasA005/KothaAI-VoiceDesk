@@ -26,6 +26,7 @@ from backend.app.models.agent import (
 from backend.app.models.errors import ToolError
 from backend.app.services import actions, handoff, orders, verification
 from backend.app.services.audit import record_tool_call
+from backend.app.services.limits import enforce_session_limits
 from backend.app.services.sessions import Session, current_level, lock_session
 
 Handler = Callable[[asyncpg.Connection, ShopAdapter, Session, Any], Awaitable[BaseModel]]
@@ -116,5 +117,6 @@ async def _execute(
         fresh = await lock_session(conn, session.id)
         if fresh is None:
             raise ToolError("UNAUTHORIZED")
+        await enforce_session_limits(conn, fresh)
         result = await spec.handler(conn, get_shop(conn), fresh, req)
     return ToolOutcome(True, 200, result.model_dump(mode="json"))

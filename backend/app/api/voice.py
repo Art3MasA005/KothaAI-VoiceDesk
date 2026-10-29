@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import asyncpg
-from fastapi import APIRouter, Body, Depends, Header
+from fastapi import APIRouter, Body, Depends, Header, Request
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
@@ -14,6 +14,7 @@ from backend.app.db import get_conn
 from backend.app.models.errors import ToolError
 from backend.app.models.voice import TranscriptTurn, VoiceToken
 from backend.app.services.chat import append_turn
+from backend.app.services.limits import client_ip
 from backend.app.services.sessions import authenticate
 from backend.app.services.voice import VoiceNotConfigured, mint_join_token
 
@@ -36,8 +37,12 @@ def _error(code: str) -> JSONResponse:
 
 
 @router.post("/voice/token", response_model=VoiceToken)
-async def voice_token(settings: Settings = Depends(get_settings)):
-    # M3 adds the per-IP rate limit (S10) before this is exposed beyond localhost.
+async def voice_token(request: Request, settings: Settings = Depends(get_settings)):
+    # Each token can start a call that spends LiveKit, speech and LLM minutes (S10).
+    if not request.app.state.limiters["voice_token"].allow(
+        client_ip(request, settings.trust_proxy_headers)
+    ):
+        return _error("RATE_LIMITED")
     try:
         return mint_join_token(settings)
     except VoiceNotConfigured:

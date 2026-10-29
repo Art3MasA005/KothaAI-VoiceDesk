@@ -7,6 +7,7 @@ call to the backend, which makes all decisions.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import sys
 from pathlib import Path
@@ -28,7 +29,7 @@ from agent.tools import HttpToolExecutor, open_session  # noqa: E402
 from agent.transcripts import TranscriptWriter  # noqa: E402
 from agent.voice_tools import build_tools  # noqa: E402
 from agent_core.brain import wrap_untrusted  # noqa: E402
-from agent_core.prompts import GREETING_BN, system_prompt  # noqa: E402
+from agent_core.prompts import GOODBYE_LIMIT_BN, GREETING_BN, system_prompt  # noqa: E402
 
 logger = logging.getLogger("kothabot.voice")
 settings = AgentSettings()
@@ -100,6 +101,19 @@ def prewarm(proc: agents.JobProcess) -> None:
 server.setup_fnc = prewarm
 
 
+async def end_call_at_limit(ctx: JobContext, session: AgentSession, limit_seconds: int) -> None:
+    """Say goodbye shortly before the call-length limit, then end the job (PRD S10)."""
+    await asyncio.sleep(max(0, limit_seconds - 20))
+    if session.tts is not None:
+        session.say(GOODBYE_LIMIT_BN, allow_interruptions=False)
+    else:
+        session.generate_reply(
+            instructions=f"Say exactly this and nothing else: {GOODBYE_LIMIT_BN}"
+        )
+    await asyncio.sleep(15)
+    ctx.shutdown(reason="max call length")
+
+
 @server.rtc_session(agent_name=settings.livekit_agent_name)
 async def entrypoint(ctx: JobContext) -> None:
     s = AgentSettings()
@@ -148,6 +162,10 @@ async def entrypoint(ctx: JobContext) -> None:
         room_options=room_io.RoomOptions(
             text_input=room_io.TextInputOptions(text_input_cb=on_typed_text)
         ),
+    )
+    # Kept on ctx so the task is not garbage-collected mid-call.
+    ctx.proc.userdata["call_limit"] = asyncio.ensure_future(
+        end_call_at_limit(ctx, session, s.max_call_seconds)
     )
 
 

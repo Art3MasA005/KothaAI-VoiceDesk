@@ -10,6 +10,11 @@ PROMPT_VERSION = "2026-10-29.6"
 GREETING_BN = "আসসালামু আলাইকুম, আমি দেশি বাজারের এআই সহকারী। কীভাবে সাহায্য করতে পারি?"
 GREETING_EN = "Hello, I'm Deshi Bazar's AI assistant. How can I help you?"
 
+# Said just before the 8-minute call limit (PRD S10) ends the call.
+GOODBYE_LIMIT_BN = (
+    "দুঃখিত, এই কলের সময়সীমা শেষ হয়ে এসেছে। আরও সাহায্য লাগলে আবার কল করুন বা চ্যাটে লিখুন। ধন্যবাদ!"
+)
+
 # Said while a tool runs, so the line is never silent (PRD Section 11).
 FILLER_BN = "একটু দেখছি…"
 

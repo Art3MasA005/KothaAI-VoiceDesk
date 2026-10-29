@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import secrets
 from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
 import asyncpg
@@ -24,12 +25,16 @@ class Session:
     verified_order_id: str | None
     verification_level: str
     verify_attempts: int
+    started_at: datetime
 
     def has_level(self, required: str) -> bool:
         return LEVELS.index(self.verification_level) >= LEVELS.index(required)
 
 
-_COLUMNS = "id, channel::text, status, verified_order_id, verification_level::text, verify_attempts"
+_COLUMNS = (
+    "id, channel::text, status, verified_order_id, verification_level::text, verify_attempts, "
+    "started_at"
+)
 
 
 def hash_token(token: str) -> str:
@@ -44,6 +49,7 @@ def _session(row: asyncpg.Record) -> Session:
         verified_order_id=row["verified_order_id"],
         verification_level=row["verification_level"],
         verify_attempts=row["verify_attempts"],
+        started_at=row["started_at"],
     )
 
 

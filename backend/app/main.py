@@ -4,11 +4,13 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from backend.app.api import agent, chat, voice
 from backend.app.config import get_settings
 from backend.app.db import create_pool
+from backend.app.services.limits import default_limiters
 
 
 @asynccontextmanager
@@ -22,6 +24,16 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     app = FastAPI(title="KothaBot backend", lifespan=lifespan)
+    app.state.limiters = default_limiters()
+    origins = [o.strip() for o in get_settings().cors_origins.split(",") if o.strip()]
+    if origins:  # S14: only the shop's own pages may call us with the chat cookie
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins,
+            allow_credentials=True,
+            allow_methods=["GET", "POST"],
+            allow_headers=["Content-Type"],
+        )
     app.include_router(agent.router)
     app.include_router(chat.router)
     app.include_router(voice.router)

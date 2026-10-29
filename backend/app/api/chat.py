@@ -36,6 +36,8 @@ from backend.app.services.chat import (
     cancel_pending,
     load_conversation,
 )
+from backend.app.services.limits import MAX_CHAT_MESSAGES, chat_messages_used, client_ip
+from backend.app.services.output import sanitize_agent_text
 from backend.app.services.sessions import Session, authenticate, create_session
 from backend.app.services.tools import run_tool
 
@@ -77,8 +79,13 @@ async def _chat_session(conn: asyncpg.Connection, request: Request) -> Session |
 
 @router.post("/sessions")
 async def open_chat(
-    settings: Settings = Depends(get_settings), conn: asyncpg.Connection = Depends(get_conn)
+    request: Request,
+    settings: Settings = Depends(get_settings),
+    conn: asyncpg.Connection = Depends(get_conn),
 ):
+    ip = client_ip(request, settings.trust_proxy_headers)
+    if not request.app.state.limiters["chat_session"].allow(ip):
+        return _error("RATE_LIMITED")
     session, token = await create_session(conn, "chat")
     await append_turn(conn, session.id, "agent", GREETING_BN)
     response = JSONResponse({"greeting_bn": GREETING_BN, "greeting_en": GREETING_EN})
@@ -100,11 +107,17 @@ async def send_message(
     payload: Any = Body(None),
     conn_factory: ConnFactory = Depends(get_conn_factory),
     llm: LLM = Depends(get_llm),
+    settings: Settings = Depends(get_settings),
 ):
     async with conn_factory() as conn:
         session = await _chat_session(conn, request)
         if session is None:
             return _error("UNAUTHORIZED")
+        ip = client_ip(request, settings.trust_proxy_headers)
+        if not request.app.state.limiters["chat_message"].allow(f"{ip}|{session.id}"):
+            return _error("RATE_LIMITED")
+        if await chat_messages_used(conn, session) >= MAX_CHAT_MESSAGES:
+            return _error("SESSION_LIMIT")
         try:
             message = ChatMessage.model_validate(payload if payload is not None else {})
         except ValidationError:
@@ -141,6 +154,7 @@ async def send_message(
             # The LLM or network failed mid-turn; tell the customer instead of hanging.
             yield _sse("error", {"code": "LLM_UNAVAILABLE", "say_bn": FALLBACK_BN})
             reply = FALLBACK_BN
+        reply = sanitize_agent_text(reply, settings.shop_domain)
         async with conn_factory() as conn:
             await append_turn(conn, session.id, "agent", reply)
         yield _sse("done", {"text": reply})
