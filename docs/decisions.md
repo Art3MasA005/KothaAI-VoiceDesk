@@ -166,4 +166,18 @@ an existing code). The M6 scenario suite will keep measuring it.
   writes an `order_events` row (`refund_approved`, actor admin) through `ShopAdapter`, and queues
   the customer email, all in one transaction with a row lock so two admins cannot both decide.
   A real shop adapter would issue the refund inside `record_approval_decision`.
+- **Scope added on the user's request (2026-10-29), beyond PRD Section 1 non-goals:**
+  customer accounts (Supabase Auth sign-up and login on the storefront), a cart with checkout
+  of several products in one order, a demo online payment next to COD (no real gateway: it marks
+  the order paid and moves no money), product photos, and "was" prices and ratings shown with a
+  visible "demo" label. Reason: the user wants the demo shop to feel like a real store and to
+  test the agent on orders placed through it. The security model does not change: a signed-in
+  customer still verifies with order id + phone digits when talking to the agent (S2), staff
+  policies ignore customers (no role), and every customer write goes through the backend.
+- **New agent capability: change one item's quantity in an order (0 removes it).** It follows
+  the two-step commit like cancel and confirm. Allowed only for unpaid COD orders that have not
+  shipped, at least one item must remain (removing everything is a cancellation), the unit price
+  is the one stored on the order, never the catalog's or the model's, and raising a quantity
+  needs stock. For a paid order a smaller order means money back, so it stays an approval request
+  (rule 12).
 

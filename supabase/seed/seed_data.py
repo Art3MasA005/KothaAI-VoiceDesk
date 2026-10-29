@@ -51,6 +51,54 @@ PRODUCTS: list[tuple[int, str, str, str, int]] = [
     (25, "grocery", "আটা ২ কেজি", "Atta Flour 2kg", 130),
 ]
 
+# Product page text (bn, en). Short and factual: the agent never reads these to customers.
+PRODUCT_TEXT: dict[int, tuple[str, str]] = {
+    1: (
+        "আরামদায়ক সুতি কাপড়ের পাঞ্জাবি, ঈদ ও দৈনন্দিন ব্যবহারের জন্য।",
+        "Soft cotton panjabi for Eid and everyday wear.",
+    ),
+    2: (
+        "হাতে বোনা ঢাকাই জামদানি শাড়ি, সাথে ব্লাউজ পিস।",
+        "Hand-woven Dhakai Jamdani saree with blouse piece.",
+    ),
+    3: (
+        "১০০% সুতি গোল গলার টি-শার্ট, বিভিন্ন রঙে।",
+        "100% cotton round-neck T-shirt in several colours.",
+    ),
+    4: ("প্রিন্টেড লন কাপড়ের আনস্টিচড থ্রি-পিস।", "Unstitched printed lawn three-piece."),
+    5: ("স্ট্রেচেবল ডেনিম জিন্স, স্লিম ফিট।", "Stretch denim jeans, slim fit."),
+    6: ("হালকা কিন্তু গরম, পানি-প্রতিরোধী শীতের জ্যাকেট।", "Light, warm, water-resistant winter jacket."),
+    7: ("গরমে আরামের সুতি ফতুয়া।", "Breathable cotton fotua for warm days."),
+    8: ("নরম জর্জেট কাপড়ের বোরকা, সাথে হিজাব।", "Soft georgette borka with matching hijab."),
+    9: ("পিক কাপড়ের পোলো শার্ট, অফিস ও ক্যাজুয়াল।", "Pique polo shirt for office or casual wear."),
+    10: (
+        "নয়েজ কমানো ব্লুটুথ ৫.৩ ইয়ারবাড, ২০ ঘণ্টা ব্যাটারি।",
+        "Bluetooth 5.3 earbuds with noise reduction, 20-hour battery.",
+    ),
+    11: (
+        "১০০০০mAh পাওয়ার ব্যাংক, দুই পোর্টে একসাথে চার্জ।",
+        "10000mAh power bank, charges two devices at once.",
+    ),
+    12: ("১ মিটার টাইপ-সি টু টাইপ-সি ফাস্ট চার্জিং ক্যাবল।", "1 m USB-C to USB-C fast-charging cable."),
+    13: ("শকপ্রুফ সিলিকন মোবাইল কভার।", "Shock-proof silicone phone case."),
+    14: ("২০ ওয়াট টাইপ-সি পিডি ফাস্ট চার্জার।", "20 W USB-C PD fast charger."),
+    15: ("২.৪GHz ওয়্যারলেস মাউস, নিঃশব্দ ক্লিক।", "2.4 GHz wireless mouse with silent clicks."),
+    16: ("ভাঁজ করা যায় এমন অ্যালুমিনিয়াম ফোন স্ট্যান্ড।", "Foldable aluminium phone stand."),
+    17: ("৬৪GB USB 3.0 পেনড্রাইভ।", "64 GB USB 3.0 flash drive."),
+    18: ("বাছাই করা মিনিকেট চাল, ৫ কেজির প্যাক।", "Selected Miniket rice, 5 kg pack."),
+    19: ("ভিটামিন এ সমৃদ্ধ সয়াবিন তেল, ৫ লিটার।", "Vitamin A fortified soybean oil, 5 litres."),
+    20: ("দেশি মসুর ডাল, ১ কেজি।", "Local red lentils, 1 kg."),
+    21: ("খাঁটি ঘানি ভাঙা সরিষার তেল, ১ লিটার।", "Pure cold-pressed mustard oil, 1 litre."),
+    22: ("পরিশোধিত সাদা চিনি, ১ কেজি।", "Refined white sugar, 1 kg."),
+    23: ("সিলেটের বাগানের কড়া লিকারের চা পাতা।", "Strong black tea leaves from Sylhet gardens."),
+    24: ("শীতের খাঁটি খেজুরের গুড়, ১ কেজি।", "Pure winter date-palm jaggery, 1 kg."),
+    25: ("লাল আটা, ২ কেজির প্যাক।", "Whole-wheat atta flour, 2 kg pack."),
+}
+
+# Product photos, keyed by product id. Filled in when the photos are chosen; until then the
+# storefront shows a placeholder.
+PRODUCT_IMAGES: dict[int, str] = {}
+
 # name_bn, city, delivery address. Index 0 is Rahim (Dhaka), index 1 is Nusrat (Rajshahi).
 CUSTOMERS: list[tuple[str, str, str]] = [
     ("রহিম উদ্দিন", "Dhaka", "বাড়ি ১২, রোড ৫, ধানমন্ডি, ঢাকা"),
@@ -209,6 +257,21 @@ def _status_slots(rng: random.Random, pinned_idx: dict[int, str]) -> list[str]:
     return [pinned_idx[i] if i in pinned_idx else next(it) for i in range(ORDER_COUNT)]
 
 
+def _catalog_display(pid: int, price: int) -> dict:
+    """Storefront-only fields. A separate random stream, so adding them did not change any
+    generated order. Every third product shows a demo "was" price; ratings are demo numbers."""
+    rng = random.Random(RNG_SEED * 31 + pid)
+    bn, en = PRODUCT_TEXT[pid]
+    compare_at = -(-price * 115 // 100 // 10) * 10 if pid % 3 == 0 else None
+    return {
+        "description_bn": bn,
+        "description_en": en,
+        "image_url": PRODUCT_IMAGES.get(pid),
+        "compare_at_bdt": compare_at,
+        "rating_demo": round(rng.uniform(4.2, 4.9), 1),
+    }
+
+
 def _order_items(rng: random.Random) -> list[dict]:
     items = []
     for pid, _cat, name_bn, name_en, price in rng.sample(PRODUCTS, rng.choice([1, 1, 2, 3])):
@@ -258,6 +321,7 @@ def build_seed(now: datetime, demo_email: str | None = None) -> SeedData:
             "name_en": en,
             "price_bdt": price,
             "stock": stock,
+            **_catalog_display(pid, price),
         }
         for (pid, cat, bn, en, price), stock in zip(
             PRODUCTS, (rng.randint(8, 120) for _ in PRODUCTS), strict=True
@@ -308,6 +372,10 @@ def build_seed(now: datetime, demo_email: str | None = None) -> SeedData:
                 "items": items,
                 "total_bdt": subtotal + delivery_charge(city),
                 "payment_method": payment,
+                # Online payments are taken when the order is placed; COD is paid on delivery.
+                "payment_status": "paid"
+                if payment != "cod"
+                else ("paid" if status == "delivered" else "unpaid"),
                 "status": status,
                 "address": address,
                 "courier_status": courier,

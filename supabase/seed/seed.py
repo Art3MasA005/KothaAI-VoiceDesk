@@ -18,6 +18,8 @@ from dotenv import load_dotenv
 from psycopg.types.json import Jsonb
 from seed_data import SeedData, build_seed
 
+CATALOG_DISPLAY = ("description_bn", "description_en", "image_url", "compare_at_bdt", "rating_demo")
+
 RESET_TABLES = (
     "order_events, orders, customers, products, kb_documents, "
     "approval_requests, pending_actions, otp_challenges, tool_calls, transcripts, "
@@ -35,12 +37,15 @@ def load_seed(conn: psycopg.Connection, data: SeedData, reset: bool = False) -> 
         added["customers"] = _insert(
             cur, "customers", data.customers, ("id", "name", "phone", "email", "city"), "id"
         )
+        # Display fields are refreshed on every run, so photos and texts reach an existing shop;
+        # price and stock are never overwritten.
         added["products"] = _insert(
             cur,
             "products",
             data.products,
-            ("id", "category", "name_bn", "name_en", "price_bdt", "stock"),
+            ("id", "category", "name_bn", "name_en", "price_bdt", "stock", *CATALOG_DISPLAY),
             "id",
+            update=CATALOG_DISPLAY,
         )
 
         # Order history is only written for orders inserted now, so a re-run never duplicates it.
@@ -54,6 +59,7 @@ def load_seed(conn: psycopg.Connection, data: SeedData, reset: bool = False) -> 
                 "items",
                 "total_bdt",
                 "payment_method",
+                "payment_status",
                 "status",
                 "address",
                 "courier_status",
@@ -64,6 +70,12 @@ def load_seed(conn: psycopg.Connection, data: SeedData, reset: bool = False) -> 
             returning="id",
         )
         added["orders"] = len(new_orders)
+        # Checkout numbers must start after the seeded orders, whichever ran first.
+        cur.execute(
+            "select setval('order_number_seq', greatest("
+            "(select coalesce(max(substring(id from 4)::int), 0) from orders), "
+            "(select last_value from order_number_seq)))"
+        )
         fresh = set(new_orders)
         added["order_events"] = _insert(
             cur,
@@ -78,12 +90,17 @@ def load_seed(conn: psycopg.Connection, data: SeedData, reset: bool = False) -> 
     return added
 
 
-def _insert(cur, table, rows, columns, conflict, returning=None):
-    """Insert rows one by one; returns the count, or the `returning` values if requested."""
+def _insert(cur, table, rows, columns, conflict, returning=None, update=()):
+    """Insert rows one by one; returns the count, or the `returning` values if requested.
+    On a conflict the row is left alone, except for the `update` columns."""
     cols = ", ".join(columns)
     marks = ", ".join(["%s"] * len(columns))
     sql = f"insert into {table} ({cols}) values ({marks})"
-    if conflict:
+    if conflict and update:
+        sets = ", ".join(f"{c} = excluded.{c}" for c in update)
+        # xmax = 0 only on a freshly inserted row, so updates are not counted as gained.
+        sql += f" on conflict ({conflict}) do update set {sets} returning (xmax = 0)"
+    elif conflict:
         sql += f" on conflict ({conflict}) do nothing"
     if returning:
         sql += f" returning {returning}"
@@ -93,6 +110,8 @@ def _insert(cur, table, rows, columns, conflict, returning=None):
         cur.execute(sql, [_adapt(row[c]) for c in columns])
         if returning:
             inserted.extend(r[0] for r in cur.fetchall())
+        elif update:
+            count += sum(1 for (fresh,) in cur.fetchall() if fresh)
         else:
             count += cur.rowcount
     return inserted if returning else count
