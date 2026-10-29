@@ -21,12 +21,13 @@ from backend.app.models.agent import (
     CommitRequest,
     EmptyRequest,
     HandoffRequest,
+    KbSearchRequest,
     OtpVerifyRequest,
     PrepareRequest,
     VerifyRequest,
 )
 from backend.app.models.errors import ToolError
-from backend.app.services import actions, approvals, handoff, orders, otp, verification
+from backend.app.services import actions, approvals, handoff, kb, orders, otp, verification
 from backend.app.services.audit import record_tool_call
 from backend.app.services.limits import enforce_session_limits
 from backend.app.services.sessions import Session, current_level, lock_session
@@ -38,15 +39,22 @@ Handler = Callable[[asyncpg.Connection, ShopAdapter, Session, Any], Awaitable[Ba
 class ToolSpec:
     request: type[BaseModel]
     handler: Handler
+    # Result fields safe to keep in the audit log (no customer data: viewers can read it).
+    summary: tuple[str, ...] = ()
 
 
 TOOLS: dict[str, ToolSpec] = {
-    "verify_caller": ToolSpec(VerifyRequest, verification.verify_caller),
+    "verify_caller": ToolSpec(
+        VerifyRequest, verification.verify_caller, ("verified", "attempts_left", "locked")
+    ),
+    "search_knowledge": ToolSpec(KbSearchRequest, kb.search_knowledge, ("confident", "doc_ids")),
     "get_order_status": ToolSpec(
         EmptyRequest, lambda conn, shop, session, req: orders.get_order_status(shop, session)
     ),
-    "prepare_action": ToolSpec(PrepareRequest, actions.prepare_action),
-    "commit_action": ToolSpec(CommitRequest, actions.commit_action),
+    "prepare_action": ToolSpec(PrepareRequest, actions.prepare_action, ("action_type",)),
+    "commit_action": ToolSpec(
+        CommitRequest, actions.commit_action, ("action_type", "order_status", "replayed")
+    ),
     "request_otp": ToolSpec(EmptyRequest, otp.request_otp),
     "verify_otp": ToolSpec(OtpVerifyRequest, otp.verify_otp),
     "request_approval": ToolSpec(ApprovalRequest, approvals.request_approval),
@@ -82,7 +90,13 @@ async def run_tool(
     except Exception:
         await _audit(conn, session, name, raw_args, "INTERNAL_ERROR", started)
         raise
-    await _audit(conn, session, name, raw_args, outcome.code, started)
+    spec = TOOLS.get(name)
+    summary = (
+        {k: outcome.body[k] for k in spec.summary if k in outcome.body}
+        if outcome.ok and spec and spec.summary
+        else None
+    )
+    await _audit(conn, session, name, raw_args, outcome.code, started, summary)
     return outcome
 
 
@@ -93,6 +107,7 @@ async def _audit(
     raw_args: Any,
     status: str,
     started: float,
+    summary: dict[str, Any] | None = None,
 ) -> None:
     await record_tool_call(
         conn,
@@ -102,6 +117,7 @@ async def _audit(
         result_status=status,
         verification_level=await current_level(conn, session.id) if session else None,
         latency_ms=round((time.perf_counter() - started) * 1000),
+        result_summary=summary,
     )
 
 

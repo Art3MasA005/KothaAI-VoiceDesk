@@ -1,0 +1,24 @@
+# Knowledge-base eval (PRD F3 acceptance: 15 FAQ answered from the right document, 5 out-of-scope
+# questions trigger "not sure"). `doc` is the expected document title; null = out of scope.
+
+- {q: "কত দিনের মধ্যে পণ্য ফেরত দেওয়া যায়?", doc: "রিটার্ন ও রিফান্ড পলিসি"}
+- {q: "Product return korte chai, ki niyom?", doc: "রিটার্ন ও রিফান্ড পলিসি"}
+- {q: "রিফান্ডের টাকা কবে পাব?", doc: "রিটার্ন ও রিফান্ড পলিসি"}
+- {q: "ঢাকার বাইরে ডেলিভারি চার্জ কত?", doc: "ডেলিভারি চার্জ ও সময়"}
+- {q: "How many days does delivery take outside Dhaka?", doc: "ডেলিভারি চার্জ ও সময়"}
+- {q: "Dhaka te delivery koto din lage?", doc: "ডেলিভারি চার্জ ও সময়"}
+- {q: "ক্যাশ অন ডেলিভারিতে সর্বোচ্চ কত টাকার অর্ডার করা যায়?", doc: "ক্যাশ অন ডেলিভারি (COD) নিয়ম"}
+- {q: "পণ্য হাতে পেয়ে তারপর টাকা দিতে পারব?", doc: "ক্যাশ অন ডেলিভারি (COD) নিয়ম"}
+- {q: "বিকাশে পেমেন্ট করা যায়?", doc: "পেমেন্ট পদ্ধতি"}
+- {q: "Payment failed but money was deducted, what now?", doc: "পেমেন্ট পদ্ধতি"}
+- {q: "ইয়ারবাডের ওয়ারেন্টি কত দিন?", doc: "ওয়ারেন্টি"}
+- {q: "Phone cover er warranty ache?", doc: "ওয়ারেন্টি"}
+- {q: "শুক্রবার কি আপনারা খোলা থাকেন?", doc: "যোগাযোগের সময়"}
+- {q: "What time does customer support open?", doc: "যোগাযোগের সময়"}
+- {q: "শিপ হওয়ার পরে কি অর্ডার ক্যান্সেল করা যায়?", doc: "অর্ডার ক্যান্সেল ও ঠিকানা পরিবর্তন"}
+
+- {q: "জুতার দাম কত?", doc: null}
+- {q: "আজ ঢাকার আবহাওয়া কেমন?", doc: null}
+- {q: "Do you have iPhone 17 in stock?", doc: null}
+- {q: "আপনাদের দোকানে চাকরির সুযোগ আছে?", doc: null}
+- {q: "Tell me a joke", doc: null}

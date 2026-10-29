@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     otp_secret: str = ""
     # n8n (M4) | dev_console (prints codes on the backend terminal; local testing only)
     otp_delivery: str = "n8n"
+    # Minimum cosine similarity for a confident KB answer; chosen by eval/kb_eval.py.
+    kb_min_score: float = 0.5
 
 
 @lru_cache

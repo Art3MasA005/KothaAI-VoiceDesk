@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import cache
 from pathlib import Path
 
-PROMPT_VERSION = "2026-10-30.2"
+PROMPT_VERSION = "2026-10-30.3"
 
 GREETING_BN = "আসসালামু আলাইকুম, আমি দেশি বাজারের এআই সহকারী। কীভাবে সাহায্য করতে পারি?"
 GREETING_EN = "Hello, I'm Deshi Bazar's AI assistant. How can I help you?"

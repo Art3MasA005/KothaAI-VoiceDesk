@@ -41,6 +41,13 @@ TOOL_SPECS: list[dict[str, Any]] = [
         [],
     ),
     _fn(
+        "search_knowledge",
+        "Look up shop policy (returns, delivery charges and times, cash on delivery, payment, "
+        "warranty, contact hours, order changes). No verification needed.",
+        {"query": {"type": "string", "description": "The customer's question"}},
+        ["query"],
+    ),
+    _fn(
         "prepare_action",
         "Propose a change to the verified order. Changes nothing; returns a summary to read "
         "back and an action_id for commit_action.",

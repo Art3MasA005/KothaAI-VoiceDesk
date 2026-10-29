@@ -90,6 +90,10 @@ class ApprovalRequest(StrictModel):
     reason: str = Field(min_length=1, max_length=300)
 
 
+class KbSearchRequest(StrictModel):
+    query: str = Field(min_length=1, max_length=300)
+
+
 class CreateSessionRequest(StrictModel):
     channel: Literal["voice", "chat"] = "voice"
     direction: Literal["inbound", "outbound"] = "inbound"
@@ -154,6 +158,20 @@ class ApprovalSubmitted(BaseModel):
     request_id: UUID
     status: Literal["pending"]
     already_pending: bool = False
+
+
+class KbPassage(BaseModel):
+    doc_id: str
+    title: str
+    score: float
+    text: str
+
+
+class KbResult(BaseModel):
+    confident: bool
+    note: str
+    passages: list[KbPassage]
+    doc_ids: list[str]
 
 
 class HandoffResult(BaseModel):

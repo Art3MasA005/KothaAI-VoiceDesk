@@ -100,6 +100,37 @@ def otp_outbox(monkeypatch):
     return outbox
 
 
+class TrigramEmbedder:
+    """Deterministic, offline: hashed character trigrams. Similar wording -> similar vectors."""
+
+    async def embed(self, texts):
+        import hashlib
+        import math
+
+        out = []
+        for text in texts:
+            vec = [0.0] * 1024
+            t = f"  {text.lower()}  "
+            for i in range(len(t) - 2):
+                h = int(hashlib.md5(t[i : i + 3].encode()).hexdigest(), 16)
+                vec[h % 1024] += 1.0
+            norm = math.sqrt(sum(x * x for x in vec)) or 1.0
+            out.append([x / norm for x in vec])
+        return out
+
+
+@pytest.fixture(autouse=True)
+def kb_embedder(monkeypatch):
+    from backend.app.config import Settings
+    from backend.app.services import kb
+
+    embedder = TrigramEmbedder()
+    settings = Settings(_env_file=None, kb_min_score=0.3)
+    monkeypatch.setattr(kb, "_settings", lambda: settings)
+    monkeypatch.setattr(kb, "_embedder", lambda _s: embedder)
+    return embedder
+
+
 @pytest.fixture
 def llm():
     """The scripted LLM the chat endpoint uses in tests; set `llm.rounds` per test."""

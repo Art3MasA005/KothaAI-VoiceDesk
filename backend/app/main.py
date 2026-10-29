@@ -3,13 +3,15 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.app.api import agent, chat, voice
 from backend.app.config import get_settings
 from backend.app.db import create_pool
+from backend.app.models.errors import ToolError
 from backend.app.services.limits import default_limiters
 
 
@@ -25,6 +27,14 @@ async def lifespan(app: FastAPI):
 def create_app() -> FastAPI:
     app = FastAPI(title="KothaBot backend", lifespan=lifespan)
     app.state.limiters = default_limiters()
+
+    @app.exception_handler(Exception)
+    async def unexpected(_request: Request, _exc: Exception) -> JSONResponse:
+        # Callers (the voice worker, the chat widget) always get the error shape they expect,
+        # never an HTML page; details stay in the server log.
+        err = ToolError("INTERNAL_ERROR")
+        return JSONResponse(err.body().model_dump(), status_code=err.http_status)
+
     origins = [o.strip() for o in get_settings().cors_origins.split(",") if o.strip()]
     if origins:  # S14: only the shop's own pages may call us with the chat cookie
         app.add_middleware(

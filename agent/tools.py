@@ -12,6 +12,7 @@ from agent_core.executor import ToolResult
 ROUTES: dict[str, tuple[str, str]] = {
     "verify_caller": ("POST", "/agent/v1/verify"),
     "get_order_status": ("GET", "/agent/v1/order"),
+    "search_knowledge": ("POST", "/agent/v1/kb/search"),
     "prepare_action": ("POST", "/agent/v1/actions/prepare"),
     "commit_action": ("POST", "/agent/v1/actions/commit"),
     "request_otp": ("POST", "/agent/v1/otp/request"),
@@ -24,6 +25,13 @@ UNKNOWN_TOOL = {
     "code": "INVALID_INPUT",
     "say_bn": "দুঃখিত, এটা আমি করতে পারি না।",
     "say_en": "Sorry, I can't do that.",
+}
+
+
+BACKEND_ERROR = {
+    "code": "INTERNAL_ERROR",
+    "say_bn": "দুঃখিত, একটা সমস্যা হয়েছে। একটু পরে আবার চেষ্টা করবেন?",
+    "say_en": "Sorry, something went wrong. Could you try again in a moment?",
 }
 
 
@@ -52,7 +60,11 @@ class HttpToolExecutor:
             r = await self.client.get(path, headers=self.headers)
         else:
             r = await self.client.post(path, json=args, headers=self.headers)
-        return ToolResult(ok=r.is_success, body=r.json())
+        try:
+            body = r.json()
+        except ValueError:  # a proxy or crash page instead of our JSON
+            return ToolResult(ok=False, body=BACKEND_ERROR)
+        return ToolResult(ok=r.is_success, body=body)
 
     async def post_turn(self, speaker: str, text: str, latency: dict[str, int]) -> None:
         """Store one finished turn (redacted by the backend) with its latency numbers."""

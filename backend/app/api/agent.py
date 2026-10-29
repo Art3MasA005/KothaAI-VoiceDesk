@@ -123,3 +123,12 @@ async def approvals(
     conn: asyncpg.Connection = Depends(get_conn),
 ):
     return await _call(conn, authorization, "request_approval", payload)
+
+
+@router.post("/kb/search")
+async def kb_search(
+    payload: Any = Body(None),
+    authorization: str | None = Header(None),
+    conn: asyncpg.Connection = Depends(get_conn),
+):
+    return await _call(conn, authorization, "search_knowledge", payload)

@@ -19,14 +19,17 @@ async def record_tool_call(
     result_status: str,
     verification_level: str | None,
     latency_ms: int,
+    result_summary: dict[str, Any] | None = None,
 ) -> None:
     await conn.execute(
         "insert into tool_calls (session_id, tool, args_redacted, result_status, "
-        "verification_level, latency_ms) values ($1, $2, $3, $4, $5::verification_level, $6)",
+        "verification_level, latency_ms, result_summary) "
+        "values ($1, $2, $3, $4, $5::verification_level, $6, $7)",
         session_id,
         tool,
         redact_args(args),
         result_status,
         verification_level,
         latency_ms,
+        result_summary,
     )

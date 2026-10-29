@@ -100,6 +100,16 @@ ERRORS: dict[str, ErrorSpec] = {
         "এই কথোপকথনে আর কোড পাঠানো যাবে না। একজন কর্মীর সাথে যুক্ত করে দেব?",
         "No more codes can be sent in this conversation. Shall I connect you with a staff member?",
     ),
+    "KB_UNAVAILABLE": ErrorSpec(
+        503,
+        "দুঃখিত, এই মুহূর্তে তথ্যটা দেখতে পারছি না। একজন কর্মীর সাথে যুক্ত করে দেব?",
+        "Sorry, I can't look that up right now. Shall I connect you with a staff member?",
+    ),
+    "INTERNAL_ERROR": ErrorSpec(
+        500,
+        "দুঃখিত, একটা সমস্যা হয়েছে। একটু পরে আবার চেষ্টা করবেন, নাকি একজন কর্মীর সাথে যুক্ত করে দেব?",
+        "Sorry, something went wrong. Try again in a moment, or shall I connect you with staff?",
+    ),
     "SESSION_LIMIT": ErrorSpec(
         429,
         "এই কথোপকথনের সীমা শেষ হয়েছে। আরও সাহায্য লাগলে নতুন করে যোগাযোগ করুন।",
