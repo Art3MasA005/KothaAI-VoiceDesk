@@ -36,7 +36,7 @@ package = false
 
 [tool.pytest.ini_options]
 # supabase/ and supabase/seed/ hold plain scripts (migrate.py, seed.py); they are not packages.
-pythonpath = [".", "supabase", "supabase/seed"]
+pythonpath = [".", "supabase", "supabase/seed", "eval"]
 testpaths = ["backend/tests", "eval"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
