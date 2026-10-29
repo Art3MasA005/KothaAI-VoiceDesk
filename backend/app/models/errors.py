@@ -125,6 +125,27 @@ ERRORS: dict[str, ErrorSpec] = {
         "পরিবর্তনটার সময় পেরিয়ে গেছে। আরেকবার মিলিয়ে নিই?",
         "That change timed out. Shall we go over it again?",
     ),
+    # Admin panel (staff, not customers): the sentences are shown on screen, never spoken.
+    "STAFF_UNAUTHORIZED": ErrorSpec(
+        401,
+        "আবার লগইন করুন।",
+        "Please sign in again.",
+    ),
+    "STAFF_FORBIDDEN": ErrorSpec(
+        403,
+        "এই কাজটা শুধু অ্যাডমিন করতে পারেন।",
+        "Only an admin can do this.",
+    ),
+    "APPROVAL_NOT_FOUND": ErrorSpec(
+        404,
+        "এই অনুরোধটা পাওয়া যায়নি।",
+        "This request was not found.",
+    ),
+    "APPROVAL_ALREADY_DECIDED": ErrorSpec(
+        409,
+        "এই অনুরোধে আগেই সিদ্ধান্ত নেওয়া হয়েছে।",
+        "This request has already been decided.",
+    ),
 }
 
 

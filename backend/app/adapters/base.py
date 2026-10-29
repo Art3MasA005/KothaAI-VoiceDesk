@@ -48,6 +48,13 @@ class ShopAdapter(ABC):
         """Change the delivery address and write an order_events row for `actor`."""
 
     @abstractmethod
+    async def record_approval_decision(
+        self, order_id: str, kind: str, amount_bdt: int | None, status: str, actor: Actor
+    ) -> None:
+        """Write a staff decision on a refund or discount request as an order_events row.
+        A real shop adapter would also issue the refund or discount here, on approval only."""
+
+    @abstractmethod
     async def record_failed_verification(
         self, order_id: str, *, max_failures: int, window: timedelta, lock_for: timedelta
     ) -> tuple[int, bool]:

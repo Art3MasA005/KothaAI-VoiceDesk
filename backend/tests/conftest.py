@@ -184,4 +184,5 @@ async def client(aconn, llm):
     transport = httpx.ASGITransport(app=app)
     # https: the chat cookie is Secure, so a plain-http client would never send it back.
     async with httpx.AsyncClient(transport=transport, base_url="https://test") as c:
+        c.app = app  # lets a test override one more dependency
         yield c

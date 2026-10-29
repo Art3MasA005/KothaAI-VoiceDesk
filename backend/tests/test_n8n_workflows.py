@@ -15,6 +15,12 @@ from backend.app.services import events
 
 N8N = Path(__file__).resolve().parents[2] / "n8n"
 SECRET = "n8n-test-secret"
+WEBHOOK_FLOWS = [
+    "otp-email.json",
+    "summary-email.json",
+    "handoff-alert.json",
+    "approval-email.json",
+]
 
 
 def load_builder():
@@ -33,15 +39,15 @@ def test_committed_workflows_are_up_to_date():
 
 def test_every_event_type_has_a_workflow_on_the_right_path():
     paths = {}
-    for name in ("otp-email.json", "summary-email.json", "handoff-alert.json"):
+    for name in WEBHOOK_FLOWS:
         flow = json.loads((N8N / "workflows" / name).read_text(encoding="utf-8"))
         (hook,) = [n for n in flow["nodes"] if n["type"] == "n8n-nodes-base.webhook"]
         paths[hook["parameters"]["path"]] = name
-    for event_type in ("otp.requested", "conversation.summary", "handoff.created"):
+    for event_type in events.PATHS:  # every event the backend can send has somewhere to go
         assert events.PATHS[event_type] in paths
 
 
-@pytest.mark.parametrize("name", ["otp-email.json", "summary-email.json", "handoff-alert.json"])
+@pytest.mark.parametrize("name", WEBHOOK_FLOWS)
 def test_the_signature_check_runs_right_after_the_webhook_and_answers_last(name):
     flow = json.loads((N8N / "workflows" / name).read_text(encoding="utf-8"))
     nodes = {n["name"]: n for n in flow["nodes"]}
@@ -160,11 +166,7 @@ def test_combined_has_every_webhook_verified_first_and_every_section_labelled():
     flow = combined_flow()
     nodes = {n["name"]: n for n in flow["nodes"]}
     hooks = [n for n in flow["nodes"] if n["type"] == "n8n-nodes-base.webhook"]
-    assert sorted(h["parameters"]["path"] for h in hooks) == [
-        "kothabot-handoff",
-        "kothabot-otp",
-        "kothabot-summary",
-    ]
+    assert sorted(h["parameters"]["path"] for h in hooks) == sorted(events.PATHS.values())
     for hook in hooks:
         (hop,) = flow["connections"][hook["name"]]["main"][0]
         assert "sameString(expected, signature)" in nodes[hop["node"]]["parameters"]["jsCode"]
@@ -173,7 +175,7 @@ def test_combined_has_every_webhook_verified_first_and_every_section_labelled():
         for n in flow["nodes"]
         if n["type"] == "n8n-nodes-base.stickyNote"
     )
-    for title in ("Handoff alert", "Summary email", "OTP email", "Keep-alive"):
+    for title in ("Handoff alert", "Summary email", "OTP email", "Approval decision", "Keep-alive"):
         assert title in notes
 
 

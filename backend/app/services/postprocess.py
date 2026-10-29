@@ -250,7 +250,7 @@ async def enrich_for_delivery(
 ) -> dict[str, Any] | None:
     """Add the recipient's email at send time (it is never stored in the queue). None = there
     is nobody to email, so the event is finished without a send."""
-    if event_type != "conversation.summary":
+    if event_type not in ("conversation.summary", "approval.decided"):
         return data
     order_id = data.get("order_id")
     email = await get_shop(conn).customer_email(order_id) if order_id else None

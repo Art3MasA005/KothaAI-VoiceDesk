@@ -143,10 +143,27 @@ an existing code). The M6 scenario suite will keep measuring it.
   On the first start after migration 0007 the loop found dozens of old test sessions and spent
   model credit summarizing all of them; with real customers the same backlog would mean emails
   about conversations that ended days ago. Idle sessions are still closed whatever their age.
-- **Left for M5:** the approval-decision email. It needs the admin approve/reject endpoint,
-  which does not exist yet; `approval.decided` is reserved in `events.PATHS`.
+- **Approval-decision email moved to M5** because it needs the admin approve/reject endpoint;
+  it shipped there (`approval.decided`, workflow `approval-email.json`).
 - **M4 gate measured (2026-10-29):** 3 handoffs through the real queue (ticket created, event in
   `outbound_events`, `deliver_due` on the 5 s tick, signed POST to n8n, Telegram send) reached
   n8n in 1.5 to 9.1 s and finished in 2.3 to 10.0 s, all `success`; the gate is under 30 s. The
   delay is dominated by where in the 5 s tick the event lands. Measured from a laptop against a
   Supabase database in eu-west-1, so a deployed backend should be no slower.
+
+## M5 Admin panel and customer page
+
+- **The panel reads through Supabase, writes through the backend.** Reads use the signed-in
+  user's Supabase session, so the RLS policies and redacted views from migration 0002 decide what
+  admin and viewer see (S11). Changes (approval decisions) go to `/admin/v1` on the backend, which
+  is the only writer (rule 1).
+- **The backend checks a staff token by asking Supabase Auth** (`GET /auth/v1/user` with the
+  anon key) instead of verifying the JWT itself. It works with both legacy and asymmetric
+  signing keys, needs no new secret, and a signed-out session stops working at once. The role is
+  read from `app_metadata`, which only the service role can write; `user_metadata` is ignored
+  because users can edit it. No Supabase URL or anon key = every admin request is refused.
+- **An approval decision changes no order field in the mock shop.** It updates the request,
+  writes an `order_events` row (`refund_approved`, actor admin) through `ShopAdapter`, and queues
+  the customer email, all in one transaction with a row lock so two admins cannot both decide.
+  A real shop adapter would issue the refund inside `record_approval_decision`.
+

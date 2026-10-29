@@ -9,6 +9,7 @@ database and never sits on a live call or chat.
 | `workflows/otp-email.json` | `kothabot-otp` | customer asks to change an address | emails the 6-digit code |
 | `workflows/summary-email.json` | `kothabot-summary` | conversation ended | emails the summary to the customer on file |
 | `workflows/handoff-alert.json` | `kothabot-handoff` | agent created a handoff ticket | Telegram message to the admin |
+| `workflows/approval-email.json` | `kothabot-approval` | admin approved or rejected a refund/discount | emails the decision to the customer on file |
 | `workflows/keep-alive.json` | – | every 10 minutes | `GET /health` on the backend (also wakes Supabase) |
 
 The files are generated: change `build_workflows.py` or `verify_signature.js`, run
@@ -19,12 +20,12 @@ The files are generated: change `build_workflows.py` or `verify_signature.js`, r
 1. **n8n**: sign up for n8n Cloud (free trial) or run your own. Note the production webhook base,
    e.g. `https://<you>.app.n8n.cloud/webhook`.
 2. **Secret**: make a long random string and put it in the backend's `N8N_WEBHOOK_SECRET`.
-3. **Import** the four files (Workflows, then Import from file).
-4. In each of the three webhook workflows, open **Verify signature** and replace
+3. **Import** the five files (Workflows, then Import from file).
+4. In each of the four webhook workflows, open **Verify signature** and replace
    `PASTE_N8N_WEBHOOK_SECRET_HERE` with the same secret. (If your n8n allows env access in
    nodes, set `KOTHABOT_WEBHOOK_SECRET` there instead.) While the placeholder is in place every
    request is refused, which is the safe default.
-5. **Email** (`otp-email`, `summary-email`): open the *Send email* node, pick an SMTP credential
+5. **Email** (`otp-email`, `summary-email`, `approval-email`): open the *Send email* node, pick an SMTP credential
    (a Gmail app password works) and set the sender address.
 6. **Telegram** (`handoff-alert`): message @BotFather, send `/newbot`, copy the token and add a
    *Telegram API* credential in n8n. Send any message to your bot, open

@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     stt_provider: str = "soniox"
     tts_provider: str = "edge"
     supabase_url: str = ""
+    # Public key; the admin API sends it with a staff member's token to Supabase Auth to check
+    # who they are. Empty = every admin request is refused.
+    supabase_anon_key: str = ""
     database_url: str = ""
     backend_url: str = ""
     n8n_webhook_url: str = ""

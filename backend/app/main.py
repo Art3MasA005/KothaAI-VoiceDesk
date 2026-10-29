@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from agent_core.redaction import install_log_redaction
-from backend.app.api import agent, chat, voice
+from backend.app.api import admin, agent, chat, voice
 from backend.app.config import get_settings
 from backend.app.db import create_pool
 from backend.app.models.errors import ToolError
@@ -64,6 +64,7 @@ def create_app() -> FastAPI:
     app.include_router(agent.router)
     app.include_router(chat.router)
     app.include_router(voice.router)
+    app.include_router(admin.router)
 
     @app.get("/health")
     async def health(request: Request) -> JSONResponse:

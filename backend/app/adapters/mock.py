@@ -119,6 +119,18 @@ class MockShopAdapter(ShopAdapter):
             order_id,
         )
 
+    async def record_approval_decision(
+        self, order_id: str, kind: str, amount_bdt: int | None, status: str, actor: Actor
+    ) -> None:
+        # The mock shop has no payments, so nothing on the order changes: the event is the record.
+        await self._event(
+            order_id,
+            actor,
+            f"{kind}_{status}",
+            {"approval": "pending"},
+            {"approval": status, "amount_bdt": amount_bdt},
+        )
+
     async def _event(
         self, order_id: str, actor: Actor, event: str, before: dict | None, after: dict | None
     ) -> None:
