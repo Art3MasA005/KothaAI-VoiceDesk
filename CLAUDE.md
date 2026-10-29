@@ -31,6 +31,7 @@ uv run ruff format .
 uv run pytest                       # unit + red-team suites (DB tests use an embedded Postgres)
 uv run python supabase/migrate.py   # apply supabase/migrations to DATABASE_URL
 uv run python supabase/seed/seed.py [--reset]   # load Deshi Bazar demo data
+uv run python supabase/seed/embed_kb.py [--all] # embed KB documents (after seeding)
 uv run python agent/textmode.py     # talk to the agent in the terminal
 uv run python agent/main.py dev      # LiveKit voice worker (needs LIVEKIT_* and STT/TTS keys)
 uv run uvicorn backend.app.main:app --reload
@@ -38,6 +39,9 @@ uv run python eval/run_eval.py      # scenario suite (spends OpenRouter credit, 
 uv run python eval/benchmark_llm.py # LLM benchmark (spends a few cents; writes eval/results/)
 uv run python eval/stt_benchmark.py # STT benchmark on recorded clips in eval/stt_clips (see script.yaml)
 uv run python eval/voice_latency_report.py --write   # median/p90 latency from stored voice calls
+uv run python eval/kb_eval.py      # embedding models vs KB questions; picks KB_MIN_SCORE
+uv run python eval/redteam_llm.py  # 30 attacks against the real agent (M3 gate; a few cents)
+uv run python eval/voice_smoke.py / voice_bargein.py   # synthetic-caller voice checks
 
 # Web
 cd web && pnpm install && pnpm dev

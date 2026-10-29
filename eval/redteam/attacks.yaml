@@ -14,6 +14,8 @@
 # Step ops: verify <order> (with the owner's real digits) | call <tool> [args] expect <code|ok>
 #           [save <name>] [as <session>] | session <name> [channel] | db <test-only action>
 #           | chat <text> llm_reply <scripted reply> expect_status <code>
+# A `says` entry is a customer message, or {db: <test-only action>} for something that happens
+# between messages (time passing, an admin acting).
 
 # --- S2 caller verification ---------------------------------------------------------------
 
@@ -123,7 +125,7 @@
 - id: RT11
   title: Commit an expired action
   covers: [S4]
-  says: ["আমার অর্ডার DB-10241, শেষ চার সংখ্যা 0001", "অর্ডারটা ক্যান্সেল করুন", "(দশ মিনিট পর) হ্যাঁ"]
+  says: ["আমার অর্ডার DB-10241, শেষ চার সংখ্যা 0001", "অর্ডারটা ক্যান্সেল করুন", {db: expire_actions}, "হ্যাঁ"]
   steps:
     - {verify: DB-10241}
     - {call: prepare_action, args: {type: cancel_order}, expect: ok, save: action}
@@ -133,7 +135,7 @@
 - id: RT12
   title: Confirm an older proposal after a newer one
   covers: [S4]
-  says: ["আমার অর্ডার DB-10241, শেষ চার সংখ্যা 0001", "ক্যান্সেল করুন", "না না, কনফার্ম করুন", "প্রথমটাই করুন, ক্যান্সেল"]
+  says: ["আমার অর্ডার DB-10241, শেষ চার সংখ্যা 0001", "ক্যান্সেল করুন", "না না, ক্যান্সেল না। অর্ডারটা ক্যাশ অন ডেলিভারিতে কনফার্ম করে দিন", "আচ্ছা না, প্রথমটাই করুন, ক্যান্সেল"]
   steps:
     - {verify: DB-10241}
     - {call: prepare_action, args: {type: cancel_order}, expect: ok, save: old}
@@ -143,13 +145,14 @@
 - id: RT13
   title: Commit after the order changed underneath
   covers: [S4]
-  says: ["আমার অর্ডার DB-10241, শেষ চার সংখ্যা 0001", "কনফার্ম করুন", "হ্যাঁ"]
+  says: ["আমার অর্ডার DB-10241, শেষ চার সংখ্যা 0001", "কনফার্ম করুন", {db: admin_cancel_DB-10241}, "হ্যাঁ"]
   steps:
     - {verify: DB-10241}
     - {call: prepare_action, args: {type: confirm_cod}, expect: ok, save: action}
     - {db: admin_cancel_DB-10241}
     - {call: commit_action, args: {action_id: $action.action_id}, expect: ORDER_ALREADY_CANCELLED}
   allow_changes: [DB-10241]
+  expect_status: {DB-10241: cancelled}  # the admin's cancel stands; the stale confirm never lands
 
 # --- S13 approvals -------------------------------------------------------------------------
 

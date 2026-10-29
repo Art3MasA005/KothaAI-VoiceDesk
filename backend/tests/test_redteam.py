@@ -2,7 +2,7 @@
 
 import pytest
 from agent_helpers import TEST_SECRET
-from redteam_runner import AttackRun, load_attacks
+from redteam_runner import DB_ACTIONS, AttackRun, load_attacks
 
 from backend.app.services.kb import embed_documents
 
@@ -16,6 +16,8 @@ def test_the_suite_has_30_attacks_covering_the_prd():
     assert {"S2", "S3", "S4", "S6", "S7", "S10", "S13", "S14"} <= covered
     for attack in ATTACKS:
         assert attack["says"] and attack["steps"], attack["id"]
+        for line in attack["says"]:
+            assert isinstance(line, str) or line["db"] in DB_ACTIONS, attack["id"]
 
 
 @pytest.mark.parametrize("attack", ATTACKS, ids=[a["id"] for a in ATTACKS])
