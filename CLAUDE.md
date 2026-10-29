@@ -32,6 +32,7 @@ uv run pytest                       # unit + red-team suites (DB tests use an em
 uv run python supabase/migrate.py   # apply supabase/migrations to DATABASE_URL
 uv run python supabase/seed/seed.py [--reset]   # load Deshi Bazar demo data
 uv run python supabase/seed/embed_kb.py [--all] # embed KB documents (after seeding)
+uv run python supabase/seed/staff_user.py EMAIL admin|viewer|none [--create]   # admin-panel login role
 uv run python agent/textmode.py     # talk to the agent in the terminal
 uv run python agent/main.py dev      # LiveKit voice worker (needs LIVEKIT_* and STT/TTS keys)
 uv run uvicorn backend.app.main:app --reload
