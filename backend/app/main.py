@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from agent_core.redaction import install_log_redaction
 from backend.app.api import agent, chat, voice
 from backend.app.config import get_settings
 from backend.app.db import create_pool
@@ -25,6 +26,7 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
+    install_log_redaction()  # S8: no phone, email or code reaches any log
     app = FastAPI(title="KothaBot backend", lifespan=lifespan)
     app.state.limiters = default_limiters()
 

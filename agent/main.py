@@ -30,7 +30,9 @@ from agent.transcripts import TranscriptWriter  # noqa: E402
 from agent.voice_tools import build_tools  # noqa: E402
 from agent_core.brain import wrap_untrusted  # noqa: E402
 from agent_core.prompts import GOODBYE_LIMIT_BN, GREETING_BN, system_prompt  # noqa: E402
+from agent_core.redaction import install_log_redaction  # noqa: E402
 
+install_log_redaction()  # S8: LiveKit logs tool arguments; never let phones or codes through
 logger = logging.getLogger("kothabot.voice")
 settings = AgentSettings()
 server = AgentServer()
