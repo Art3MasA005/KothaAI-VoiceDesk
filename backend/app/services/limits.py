@@ -25,13 +25,16 @@ MAX_CHAT_MESSAGES = 40
 
 
 class RateLimiter:
-    """Sliding-window limit: at most `limit` hits per `window` seconds for each key."""
+    """Sliding-window limit: at most `limit` hits per `window` seconds for each key.
+    `limit=None` allows everything (local testing, RATE_LIMITS=false)."""
 
-    def __init__(self, limit: int, window: float, clock=time.monotonic) -> None:
+    def __init__(self, limit: int | None, window: float, clock=time.monotonic) -> None:
         self.limit, self.window, self.clock = limit, window, clock
         self.hits: dict[str, deque[float]] = {}
 
     def allow(self, key: str) -> bool:
+        if self.limit is None:
+            return True
         now = self.clock()
         hits = self.hits.setdefault(key, deque())
         while hits and now - hits[0] >= self.window:
@@ -42,12 +45,15 @@ class RateLimiter:
         return True
 
 
-def default_limiters() -> dict[str, RateLimiter]:
+def default_limiters(enabled: bool = True) -> dict[str, RateLimiter]:
+    def limit(n: int) -> int | None:
+        return n if enabled else None
+
     return {
         # Each voice token can start a call that spends LiveKit, STT and LLM minutes.
-        "voice_token": RateLimiter(limit=5, window=600),
-        "chat_session": RateLimiter(limit=10, window=600),
-        "chat_message": RateLimiter(limit=20, window=60),
+        "voice_token": RateLimiter(limit=limit(5), window=600),
+        "chat_session": RateLimiter(limit=limit(10), window=600),
+        "chat_message": RateLimiter(limit=limit(20), window=60),
     }
 
 

@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     shop_domain: str = ""
     # Trust X-Forwarded-For for the client IP. Only behind a proxy that sets it (Render).
     trust_proxy_headers: bool = False
+    # Per-IP request limits (S14). Off only for local testing, where every call shares one IP.
+    rate_limits: bool = True
     # Key for hashing one-time codes (S3). Empty = OTP refused (fail closed).
     otp_secret: str = ""
     # n8n (M4) | dev_console (prints codes on the backend terminal; local testing only)

@@ -150,8 +150,10 @@ async def client(aconn, llm):
     from backend.app.config import Settings, get_settings
     from backend.app.db import get_conn, get_conn_factory
     from backend.app.main import create_app
+    from backend.app.services.limits import default_limiters
 
     app = create_app()
+    app.state.limiters = default_limiters()  # production limits, whatever .env says
 
     async def _conn():
         yield aconn

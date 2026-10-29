@@ -28,7 +28,7 @@ async def lifespan(app: FastAPI):
 def create_app() -> FastAPI:
     install_log_redaction()  # S8: no phone, email or code reaches any log
     app = FastAPI(title="KothaBot backend", lifespan=lifespan)
-    app.state.limiters = default_limiters()
+    app.state.limiters = default_limiters(get_settings().rate_limits)
 
     @app.exception_handler(Exception)
     async def unexpected(_request: Request, _exc: Exception) -> JSONResponse:

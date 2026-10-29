@@ -11,6 +11,7 @@ from backend.app.services.limits import (
     MAX_TOOL_CALLS_PER_SESSION,
     RateLimiter,
     client_ip,
+    default_limiters,
 )
 from backend.app.services.output import sanitize_agent_text
 
@@ -38,6 +39,13 @@ def test_rate_limiter_sliding_window():
     assert limiter.allow("b")  # keys are independent
     now[0] = 10.0
     assert limiter.allow("a")  # the oldest hit left the window
+
+
+def test_rate_limits_can_be_switched_off_for_local_testing():
+    off = default_limiters(enabled=False)["voice_token"]
+    assert all(off.allow("127.0.0.1") for _ in range(100))
+    on = default_limiters()["voice_token"]
+    assert sum(on.allow("127.0.0.1") for _ in range(100)) == 5
 
 
 def test_client_ip_trusts_forwarded_for_only_when_configured():
