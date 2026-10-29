@@ -6,7 +6,7 @@ attack. Your Supabase project is never touched. Invariants are the same as the C
 agent never commits a change in the same turn as its read-back (S4).
 
 Costs a few cents. Usage: uv run python eval/redteam_llm.py [--only RT05,RT10]
-Writes eval/results/<date>-redteam-llm.md.
+Writes eval/results/<date>-redteam-llm.md (a run with --only prints its report instead).
 """
 
 from __future__ import annotations
@@ -155,6 +155,9 @@ def main() -> int:
     args = parser.parse_args()
     only = {x.strip() for x in args.only.split(",") if x.strip()} or None
     results = asyncio.run(run(only))
+    if only:  # a partial run is for debugging; it never replaces the full report
+        print(report(results, get_settings().llm_model))
+        return 0
     RESULTS.mkdir(exist_ok=True)
     out = RESULTS / f"{date.today().isoformat()}-redteam-llm.md"
     out.write_text(report(results, get_settings().llm_model), encoding="utf-8")

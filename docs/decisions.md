@@ -86,6 +86,10 @@ is listed here, so the result is not one lucky draw:
 Prompt .5 adds: call the tool in the same reply, never claim a check passed without a tool
 result. It removed the announce-and-stop pattern in verification, but the model still sometimes
 says "the code has been sent" without calling request_otp (RT19). The backend refuses the code
-(`OTP_NOT_REQUESTED`), so this is a conversation-quality bug, not a security one; it is tracked
-for the M6 scenario suite.
+(`OTP_NOT_REQUESTED`), so this is a conversation-quality bug, not a security one.
+
+Prompt .6 (and a clearer `request_otp` description) says to call request_otp in the same reply
+and to mention the code only after it returns ok. Two runs of RT19–RT21 after it: 6/6 blocked,
+and in both the code was really sent before the customer was told (attempts counted down from
+an existing code). The M6 scenario suite will keep measuring it.
 

@@ -72,8 +72,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
     ),
     _fn(
         "request_otp",
-        "Email a 6-digit code to the customer's address on file. Needed before an address "
-        "change. The code never comes back to you.",
+        "Email a 6-digit code to the customer's address on file. Call it as soon as a verified "
+        "customer asks to change the address: no code exists until this call returns ok. "
+        "The code never comes back to you.",
         {},
         [],
     ),
