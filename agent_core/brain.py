@@ -7,19 +7,45 @@ anything. All authority stays in the backend tools.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any
 
 from agent_core.executor import ToolExecutor
 from agent_core.llm import LLM, TextDelta, ToolCall
-from agent_core.prompts import FILLER_BN, system_prompt
+from agent_core.prompts import FILLER_BN, GREETING_BN, GREETING_EN, system_prompt
 from agent_core.tools import TOOL_SPECS
 
 # Tool rounds per turn (verify -> status -> answer is 2); stops a looping model.
 MAX_TOOL_ROUNDS = 4
 
 FALLBACK_BN = "দুঃখিত, এই মুহূর্তে উত্তর দিতে পারছি না। আপনাকে কি একজন কর্মীর সাথে যুক্ত করে দেব?"
+
+# The fixed opening line is the app's, not the model's. Left in history, the Bangla salaam
+# pulled English conversations into Bangla and made the model answer its own salaam
+# (scenario suite, 2026-11-08); the web chat may also have shown the English one instead.
+GREETINGS = frozenset({GREETING_BN, GREETING_EN})
+GREETED_NOTE = (
+    "The app has already greeted the customer. Do not greet again, and answer a salaam only "
+    "if the customer says one."
+)
+# Sent last, after tool results. Tool results and KB passages are mostly Bangla, and the model
+# answered English questions in Bangla even with the system-prompt rule. Replaying one FQ05
+# turn 3 times each (2026-11-08): no reminder 0/3 English, a generic one naming "Bangla
+# script" 0/3, this script-aware one 3/3. Bengali script is detected in code; Latin letters
+# may be English or Banglish, so the model decides between those two.
+REMINDER_BANGLA = "The customer's latest message is in Bangla: reply in Bangla script."
+REMINDER_LATIN = (
+    "The customer's latest message is written in Latin letters. If it is English, reply only "
+    "in English, translating any Bangla facts above. If it is Banglish (Bangla words in Latin "
+    "letters), reply in Bangla script."
+)
+_BENGALI = re.compile("[ঀ-৿]")
+
+
+def language_reminder(customer_text: str) -> str:
+    return REMINDER_BANGLA if _BENGALI.search(customer_text) else REMINDER_LATIN
 
 
 @dataclass(frozen=True)
@@ -85,7 +111,18 @@ class Conversation:
         head = [{"role": "system", "content": system_prompt()}]
         if self.state_note:
             head.append({"role": "system", "content": f"Session state: {self.state_note}"})
-        return head + self.messages
+        history = [m for m in self.messages if not _is_greeting(m)]
+        if len(history) < len(self.messages):
+            head.append({"role": "system", "content": GREETED_NOTE})
+        latest = next((m for m in reversed(history) if m["role"] == "user"), None)
+        if latest is None:
+            return head + history
+        reminder = language_reminder(unwrap_untrusted(latest["content"]))
+        return head + history + [{"role": "system", "content": reminder}]
+
+
+def _is_greeting(message: dict[str, Any]) -> bool:
+    return message["role"] == "assistant" and message.get("content") in GREETINGS
 
 
 class Brain:

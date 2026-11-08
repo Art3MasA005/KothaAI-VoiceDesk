@@ -51,18 +51,43 @@ TOOL_SPECS: list[dict[str, Any]] = [
         ["query"],
     ),
     _fn(
+        "search_products",
+        "Find products in the shop's catalog: names, current price (after any discount), "
+        "discount, free delivery and whether in stock. No verification needed. Use for "
+        "questions about products, prices or availability.",
+        {
+            "query": {
+                "type": "string",
+                "description": "Product words in English or Bangla, e.g. 't-shirt', 'earbuds', "
+                "'চাল'. Translate Banglish to English words.",
+            },
+            "category": {"type": "string", "enum": ["clothing", "electronics", "grocery"]},
+        },
+        [],
+    ),
+    _fn(
+        "get_offers",
+        "Current sales and offers (discounts, free delivery) and when they end. No "
+        "verification needed. Use for questions about sales, offers, discounts or free "
+        "delivery right now.",
+        {},
+        [],
+    ),
+    _fn(
         "prepare_action",
         "Propose a change to the verified order. Changes nothing; returns a summary to read "
         "back and an action_id for commit_action.",
         {
             "type": {
                 "type": "string",
-                "enum": ["confirm_cod", "cancel_order", "change_address"],
+                "enum": ["confirm_cod", "cancel_order", "change_address", "change_item_quantity"],
             },
             "params": {
                 "type": "object",
                 "description": 'change_address: {"address": "..."}; cancel_order: optional '
-                '{"reason": "..."}; confirm_cod: {}',
+                '{"reason": "..."}; confirm_cod: {}; change_item_quantity: '
+                '{"product_id": integer from get_order_status, "qty": 0..10}. '
+                "Quantity 0 removes one item; only unpaid COD before shipping.",
             },
         },
         ["type"],

@@ -13,6 +13,8 @@ ROUTES: dict[str, tuple[str, str]] = {
     "verify_caller": ("POST", "/agent/v1/verify"),
     "get_order_status": ("GET", "/agent/v1/order"),
     "search_knowledge": ("POST", "/agent/v1/kb/search"),
+    "search_products": ("POST", "/agent/v1/shop/products"),
+    "get_offers": ("GET", "/agent/v1/shop/offers"),
     "prepare_action": ("POST", "/agent/v1/actions/prepare"),
     "commit_action": ("POST", "/agent/v1/actions/commit"),
     "request_otp": ("POST", "/agent/v1/otp/request"),

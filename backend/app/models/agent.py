@@ -68,6 +68,11 @@ class CommitRequest(StrictModel):
     action_id: UUID
 
 
+class ItemQuantityParams(StrictModel):
+    product_id: int = Field(gt=0, strict=True)
+    qty: int = Field(ge=0, le=10, strict=True)
+
+
 class HandoffRequest(StrictModel):
     reason: str = Field(min_length=1, max_length=300)
 
@@ -94,6 +99,13 @@ class KbSearchRequest(StrictModel):
     query: str = Field(min_length=1, max_length=300)
 
 
+class ProductSearchRequest(StrictModel):
+    """Both optional: no query and no category lists the categories and a few products."""
+
+    query: str | None = Field(default=None, max_length=100)
+    category: Literal["clothing", "electronics", "grocery"] | None = None
+
+
 class CreateSessionRequest(StrictModel):
     channel: Literal["voice", "chat"] = "voice"
     direction: Literal["inbound", "outbound"] = "inbound"
@@ -112,6 +124,7 @@ class VerifyResult(BaseModel):
 
 
 class OrderItem(BaseModel):
+    product_id: int
     name_bn: str
     name_en: str
     qty: int
@@ -121,6 +134,7 @@ class OrderStatus(BaseModel):
     order_id: str
     status: str
     payment_method: str
+    payment_status: str
     total_bdt: int
     items: list[OrderItem]
     courier_status: str | None
@@ -172,6 +186,39 @@ class KbResult(BaseModel):
     note: str
     passages: list[KbPassage]
     doc_ids: list[str]
+
+
+class ProductInfo(BaseModel):
+    product_id: int
+    name_bn: str
+    name_en: str
+    category: str
+    price_bdt: int  # after any active discount
+    base_price_bdt: int
+    discount_percent: int
+    free_delivery: bool
+    in_stock: bool
+
+
+class ProductSearchResult(BaseModel):
+    products: list[ProductInfo]
+    total_matches: int
+    categories: list[str]
+    note: str
+
+
+class OfferInfo(BaseModel):
+    type: str  # discount | free_delivery
+    percent: int | None
+    all_products: bool
+    products: list[str]  # "English name / বাংলা নাম"
+    ends_at: datetime | None
+
+
+class OffersResult(BaseModel):
+    offers: list[OfferInfo]
+    offer_count: int
+    note: str
 
 
 class HandoffResult(BaseModel):

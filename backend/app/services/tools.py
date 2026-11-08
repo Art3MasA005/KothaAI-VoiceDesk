@@ -24,10 +24,20 @@ from backend.app.models.agent import (
     KbSearchRequest,
     OtpVerifyRequest,
     PrepareRequest,
+    ProductSearchRequest,
     VerifyRequest,
 )
 from backend.app.models.errors import ToolError
-from backend.app.services import actions, approvals, handoff, kb, orders, otp, verification
+from backend.app.services import (
+    actions,
+    approvals,
+    handoff,
+    kb,
+    orders,
+    otp,
+    shop_info,
+    verification,
+)
 from backend.app.services.audit import record_tool_call
 from backend.app.services.limits import enforce_session_limits
 from backend.app.services.sessions import Session, current_level, lock_session
@@ -58,6 +68,14 @@ TOOLS: dict[str, ToolSpec] = {
     "request_otp": ToolSpec(EmptyRequest, otp.request_otp),
     "verify_otp": ToolSpec(OtpVerifyRequest, otp.verify_otp),
     "request_approval": ToolSpec(ApprovalRequest, approvals.request_approval),
+    "search_products": ToolSpec(
+        ProductSearchRequest, shop_info.search_products, ("total_matches",)
+    ),
+    "get_offers": ToolSpec(
+        EmptyRequest,
+        lambda conn, shop, session, req: shop_info.get_offers(conn, shop, session),
+        ("offer_count",),
+    ),
     "request_human": ToolSpec(
         HandoffRequest, lambda conn, shop, session, req: handoff.request_human(conn, session, req)
     ),

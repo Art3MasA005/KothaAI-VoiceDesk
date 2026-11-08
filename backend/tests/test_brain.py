@@ -104,3 +104,59 @@ async def test_system_prompt_and_state_note_lead_every_request():
         "role": "system",
         "content": "Session state: verified order DB-10234 (level basic)",
     }
+
+
+def test_fixed_greeting_is_kept_out_of_model_history_with_a_note():
+    from agent_core.brain import GREETED_NOTE
+    from agent_core.prompts import GREETING_BN, GREETING_EN
+
+    for greeting in (GREETING_BN, GREETING_EN):
+        convo = Conversation()
+        convo.add_agent(greeting)
+        convo.add_customer("Where is my order?")
+        sent = convo.for_llm()
+        assert all(greeting not in str(m.get("content")) for m in sent)
+        assert {"role": "system", "content": GREETED_NOTE} in sent
+        assert sent[-2] == {"role": "user", "content": wrap_untrusted("Where is my order?")}
+        assert convo.messages[0] == {"role": "assistant", "content": greeting}  # kept for records
+
+
+def test_ordinary_agent_replies_stay_in_history_without_the_greeting_note():
+    from agent_core.brain import GREETED_NOTE
+
+    convo = Conversation()
+    convo.add_customer("হ্যালো")
+    convo.add_agent("জি, বলুন।")
+    sent = convo.for_llm()
+    assert {"role": "assistant", "content": "জি, বলুন।"} in sent
+    assert all(m["content"] != GREETED_NOTE for m in sent)
+
+
+def test_language_reminder_comes_last_after_tool_results():
+    from agent_core.brain import REMINDER_LATIN
+
+    convo = Conversation()
+    convo.add_customer("What is the delivery charge?")
+    convo.messages.append({"role": "tool", "tool_call_id": "c1", "content": "ঢাকার বাইরে ১২০ টাকা"})
+    sent = convo.for_llm()
+    assert sent[-1] == {"role": "system", "content": REMINDER_LATIN}
+    assert sent[-2]["role"] == "tool"
+
+
+def test_language_reminder_follows_the_script_of_the_latest_customer_message():
+    from agent_core.brain import REMINDER_BANGLA, REMINDER_LATIN, language_reminder
+
+    assert language_reminder("ডেলিভারি চার্জ কত?") == REMINDER_BANGLA
+    assert language_reminder("Delivery charge koto?") == REMINDER_LATIN  # Banglish
+    assert language_reminder("How much is delivery?") == REMINDER_LATIN
+    convo = Conversation()
+    convo.add_customer("Hello")
+    convo.add_agent("Sure.")
+    convo.add_customer("আমার অর্ডার কোথায়?")
+    assert convo.for_llm()[-1]["content"] == REMINDER_BANGLA
+
+
+def test_no_language_reminder_before_the_customer_speaks():
+    convo = Conversation()
+    assert convo.for_llm()[-1]["content"] != "" and convo.for_llm()[-1]["role"] == "system"
+    assert len(convo.for_llm()) == 1  # only the system prompt

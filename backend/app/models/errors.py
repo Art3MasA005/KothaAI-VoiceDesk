@@ -15,6 +15,31 @@ class ErrorSpec:
 
 
 ERRORS: dict[str, ErrorSpec] = {
+    "OWNER_NOT_CONFIGURED": ErrorSpec(
+        503, "Telegram owner account আগে কনফিগার করুন।", "Configure the Telegram owner account first."
+    ),
+    "OWNER_UNAUTHORIZED": ErrorSpec(
+        403,
+        "এই Telegram account থেকে admin command নেওয়া হয় না।",
+        "This Telegram account is not authorized for owner commands.",
+    ),
+    "OFFER_NOT_FOUND": ErrorSpec(404, "অফারটি পাওয়া যায়নি।", "This offer was not found."),
+    "OFFER_INACTIVE": ErrorSpec(409, "অফারটি আগেই বন্ধ হয়েছে।", "This offer is already inactive."),
+    "PRICE_CHANGED": ErrorSpec(
+        409,
+        "দাম বা অফার বদলেছে। হিসাব আবার দেখে অর্ডার করুন।",
+        "Prices or offers changed. Review the updated total and try again.",
+    ),
+    "ACTION_STALE": ErrorSpec(
+        409,
+        "অর্ডারটা বদলেছে। নতুন তথ্য দিয়ে পরিবর্তনটা আবার মিলিয়ে নিতে হবে।",
+        "The order changed. Please prepare and confirm the change again.",
+    ),
+    "LAST_ITEM": ErrorSpec(
+        409,
+        "শেষ পণ্যটি সরাতে পুরো অর্ডার ক্যান্সেল করতে হবে।",
+        "To remove the last item, please cancel the order instead.",
+    ),
     "INVALID_INPUT": ErrorSpec(
         422,
         "দুঃখিত, তথ্যটা ঠিক বুঝতে পারিনি। আরেকবার বলবেন?",
@@ -125,6 +150,11 @@ ERRORS: dict[str, ErrorSpec] = {
         "পরিবর্তনটার সময় পেরিয়ে গেছে। আরেকবার মিলিয়ে নিই?",
         "That change timed out. Shall we go over it again?",
     ),
+    "READBACK_REQUIRED": ErrorSpec(
+        409,
+        "আগে পরিবর্তনটা আপনাকে পড়ে শোনাই, তারপর আপনার সম্মতি নেব।",
+        "Let me read the change back to you first, then I need your yes.",
+    ),
     # Admin panel (staff, not customers): the sentences are shown on screen, never spoken.
     "STAFF_UNAUTHORIZED": ErrorSpec(
         401,
@@ -135,6 +165,27 @@ ERRORS: dict[str, ErrorSpec] = {
         403,
         "এই কাজটা শুধু অ্যাডমিন করতে পারেন।",
         "Only an admin can do this.",
+    ),
+    # Storefront (shown on the page, never spoken).
+    "SIGN_IN_REQUIRED": ErrorSpec(
+        401,
+        "অর্ডার করতে আগে লগইন করুন।",
+        "Please sign in to continue.",
+    ),
+    "PROFILE_REQUIRED": ErrorSpec(
+        409,
+        "অর্ডার করার আগে আপনার নাম, ফোন আর শহর দিন।",
+        "Please add your name, phone and city before ordering.",
+    ),
+    "PHONE_IN_USE": ErrorSpec(
+        409,
+        "এই ফোন নম্বরটা অন্য একটা অ্যাকাউন্টে আছে।",
+        "This phone number belongs to another account.",
+    ),
+    "OUT_OF_STOCK": ErrorSpec(
+        409,
+        "দুঃখিত, একটা পণ্য যথেষ্ট পরিমাণে স্টকে নেই।",
+        "Sorry, one of the products is not in stock in that quantity.",
     ),
     "APPROVAL_NOT_FOUND": ErrorSpec(
         404,

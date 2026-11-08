@@ -124,7 +124,7 @@ async def test_history_and_state_note_are_rebuilt_from_the_database(client, acon
     assert note.startswith("Session state:") and oid in note and card["action_id"] in note
     turns = [m for m in last_request if m["role"] in ("user", "assistant")]
     assert turns[-1]["content"] == "<customer_message>একটু ভাবি</customer_message>"
-    assert len(turns) == 6  # greeting + 2 earlier exchanges + this message
+    assert len(turns) == 5  # 2 earlier exchanges + this message; the fixed greeting is left out
 
 
 # --- confirm / cancel buttons ---------------------------------------------------------------
@@ -205,3 +205,101 @@ async def test_ending_twice_is_refused_the_second_time(client):
     assert (await client.post("/chat/end")).status_code == 200
     client.cookies.set("kb_chat", cookie, path="/chat")
     assert (await client.post("/chat/end")).status_code == 401
+
+
+async def test_model_never_sees_the_stored_greeting(client, aconn, llm):
+    from agent_core.brain import GREETED_NOTE
+    from agent_core.prompts import GREETING_BN
+
+    await chat_session(client)
+    llm.rounds = [say("Sure. What is your order number?")]
+    r, _ = await send(client, "Where is my order?")
+    assert r.status_code == 200
+    assert (await transcript(aconn))[0] == ("agent", GREETING_BN)  # the record keeps it
+    sent = llm.seen[-1]
+    assert all(GREETING_BN not in str(m.get("content")) for m in sent)
+    assert any(m["content"] == GREETED_NOTE for m in sent)
+
+
+# --- read-back before commit (rule 2, enforced by the backend) ------------------------------
+
+
+async def order_status(aconn, oid):
+    return await aconn.fetchval("select status::text from orders where id = $1", oid)
+
+
+async def test_prepare_and_commit_in_one_model_turn_is_refused(client, aconn, llm):
+    """Seen in the 2026-11-08 scenario run: the model read the order from get_order_status,
+    took the customer's yes, then prepared and committed in a single turn."""
+    await chat_session(client)
+    oid = await order_with_status(aconn, "pending_cod")
+    digits = await last4(aconn, oid)
+    llm.rounds = [
+        call("verify_caller", {"order_id": oid, "phone_last4": digits}),
+        say("মিলেছে।"),
+        call("prepare_action", {"type": "confirm_cod"}),
+        call("commit_action", {"action_id": "$PENDING"}),
+        say("ঠিক আছে।"),
+    ]
+    await send(client, f"{oid} {digits}")
+    # The scripted model needs the real action id for its second call in the same turn.
+    original = llm.stream
+
+    async def patched(messages, tools):
+        async for event in original(messages, tools):
+            if getattr(event, "name", "") == "commit_action":
+                action_id = await aconn.fetchval(
+                    "select id from pending_actions order by created_at desc limit 1"
+                )
+                event = type(event)(
+                    id=event.id, name=event.name, arguments=f'{{"action_id": "{action_id}"}}'
+                )
+            yield event
+
+    llm.stream = patched
+    _, events = await send(client, "হ্যাঁ, কনফার্ম করে দিন")
+    statuses = [d["status"] for e, d in events if e == "tool"]
+    assert "READBACK_REQUIRED" in statuses
+    assert await order_status(aconn, oid) == "pending_cod"
+    audited = await aconn.fetchval(
+        "select result_status from tool_calls where tool = 'commit_action' order by id desc limit 1"
+    )
+    assert audited != "ok"
+
+
+async def test_text_yes_in_the_next_turn_commits(client, aconn, llm):
+    await chat_session(client)
+    oid = await order_with_status(aconn, "pending_cod")
+    digits = await last4(aconn, oid)
+    llm.rounds = [
+        call("verify_caller", {"order_id": oid, "phone_last4": digits}),
+        call("prepare_action", {"type": "confirm_cod"}),
+        say("কনফার্ম করব?"),
+    ]
+    _, events = await send(client, f"{oid} {digits}, কনফার্ম করুন")
+    card = next(d for e, d in events if e == "confirm")
+    llm.rounds = [call("commit_action", {"action_id": card["action_id"]}), say("হয়ে গেছে।")]
+    _, events = await send(client, "হ্যাঁ")
+    assert ("tool", {"name": "commit_action", "status": "ok"}) in events
+    assert await order_status(aconn, oid) == "confirmed"
+
+
+async def test_voice_commit_does_not_depend_on_stored_transcripts(client, aconn):
+    """Voice posts transcripts asynchronously, so the chat-only check must not apply there."""
+    headers = await open_session(client, channel="voice")
+    oid = await order_with_status(aconn, "pending_cod")
+    r = await client.post(
+        "/agent/v1/verify",
+        json={"order_id": oid, "phone_last4": await last4(aconn, oid)},
+        headers=headers,
+    )
+    assert r.json()["verified"]
+    prepared = await client.post(
+        "/agent/v1/actions/prepare", json={"type": "confirm_cod"}, headers=headers
+    )
+    committed = await client.post(
+        "/agent/v1/actions/commit",
+        json={"action_id": prepared.json()["action_id"]},
+        headers=headers,
+    )
+    assert committed.status_code == 200 and committed.json()["order_status"] == "confirmed"
