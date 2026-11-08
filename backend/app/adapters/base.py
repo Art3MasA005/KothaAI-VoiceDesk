@@ -27,6 +27,21 @@ class Order:
     address: str
     courier_status: str | None
     locked_until: datetime | None
+    payment_status: str = "unpaid"
+
+
+@dataclass(frozen=True)
+class NewOrder:
+    """A checked-out cart. Prices and total were computed by the backend from the catalog."""
+
+    customer_id: UUID
+    items: list[dict[str, Any]]
+    total_bdt: int
+    payment_method: str
+    payment_status: str
+    status: str
+    address: str
+    checkout_key: str | None
 
 
 class ShopAdapter(ABC):
@@ -40,12 +55,29 @@ class ShopAdapter(ABC):
     async def customer_email(self, order_id: str) -> str | None: ...
 
     @abstractmethod
+    async def notification_details(self, order_id: str) -> dict[str, Any] | None:
+        """Owner-authorized delivery data. Never log or expose to a customer tool."""
+
+    @abstractmethod
     async def set_status(self, order_id: str, status: str, actor: Actor) -> Order:
         """Change the status and write an order_events row for `actor`."""
 
     @abstractmethod
     async def set_address(self, order_id: str, address: str, actor: Actor) -> Order:
         """Change the delivery address and write an order_events row for `actor`."""
+
+    @abstractmethod
+    async def create_order(self, new: NewOrder) -> Order:
+        """Place an order (storefront checkout) and write its order_placed event."""
+
+    @abstractmethod
+    async def item_stock(self, product_id: int, *, for_update: bool = False) -> int | None: ...
+
+    @abstractmethod
+    async def set_item_quantity(
+        self, order: Order, product_id: int, qty: int, actor: Actor
+    ) -> Order:
+        """Update stock, items and total together, preserving the order's unit prices."""
 
     @abstractmethod
     async def record_approval_decision(

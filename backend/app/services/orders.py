@@ -23,9 +23,13 @@ async def get_order_status(shop: ShopAdapter, session: Session) -> OrderStatus:
         order_id=order.id,
         status=order.status,
         payment_method=order.payment_method,
+        payment_status=order.payment_status,
         total_bdt=order.total_bdt,
         items=[
-            OrderItem(name_bn=i["name_bn"], name_en=i["name_en"], qty=i["qty"]) for i in order.items
+            OrderItem(
+                product_id=i["product_id"], name_bn=i["name_bn"], name_en=i["name_en"], qty=i["qty"]
+            )
+            for i in order.items
         ],
         courier_status=order.courier_status,
         address=order.address,

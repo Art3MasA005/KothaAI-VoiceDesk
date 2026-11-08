@@ -25,6 +25,9 @@ TABLES = {
     "call_outcomes",
     "tickets",
     "outbound_events",  # M4: durable queue for n8n events (docs/decisions.md)
+    "shop_offers",
+    "commerce_events",
+    "owner_commands",
 }
 
 

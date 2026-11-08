@@ -12,11 +12,12 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from agent_core.redaction import install_log_redaction
-from backend.app.api import admin, agent, chat, voice
+from backend.app.api import admin, agent, chat, owner, shop, voice
 from backend.app.config import get_settings
 from backend.app.db import create_pool
 from backend.app.models.errors import ToolError
 from backend.app.services.background import run_forever, summary_llm
+from backend.app.services.commerce import run_forever as commerce_forever
 from backend.app.services.limits import default_limiters
 
 
@@ -26,15 +27,24 @@ async def lifespan(app: FastAPI):
     app.state.pool = await create_pool(settings.database_url) if settings.database_url else None
     client = httpx.AsyncClient()
     loop = None
+    commerce_loop = None
     if app.state.pool is not None and settings.background_jobs:
         loop = asyncio.create_task(
             run_forever(app.state.pool.acquire, client, summary_llm(settings), settings)
+        )
+    if app.state.pool is not None and settings.commerce_jobs:
+        commerce_loop = asyncio.create_task(
+            commerce_forever(app.state.pool.acquire, client, settings)
         )
     yield
     if loop is not None:
         loop.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await loop
+    if commerce_loop is not None:
+        commerce_loop.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await commerce_loop
     await client.aclose()
     if app.state.pool is not None:
         await app.state.pool.close()
@@ -58,13 +68,17 @@ def create_app() -> FastAPI:
             CORSMiddleware,
             allow_origins=origins,
             allow_credentials=True,
-            allow_methods=["GET", "POST"],
-            allow_headers=["Content-Type"],
+            allow_methods=["GET", "POST", "PUT"],
+            # Authorization carries a shop or staff Supabase token; the key makes checkout safe
+            # to retry.
+            allow_headers=["Content-Type", "Authorization", "Idempotency-Key"],
         )
     app.include_router(agent.router)
     app.include_router(chat.router)
     app.include_router(voice.router)
     app.include_router(admin.router)
+    app.include_router(shop.router)
+    app.include_router(owner.router)
 
     @app.get("/health")
     async def health(request: Request) -> JSONResponse:

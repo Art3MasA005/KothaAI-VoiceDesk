@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +16,10 @@ class Settings(BaseSettings):
     llm_model: str = ""
     llm_reasoning: str = ""  # "off" disables the model's thinking step
     embedding_model: str = ""
+    # Scenario suite only (eval/run_eval.py): the simulated customer and the language/politeness
+    # judge. Empty = fall back to LLM_MODEL; a different judge avoids self-grading.
+    eval_customer_model: str = ""
+    eval_judge_model: str = ""
     stt_provider: str = "soniox"
     tts_provider: str = "edge"
     supabase_url: str = ""
@@ -56,6 +61,25 @@ class Settings(BaseSettings):
     session_idle_minutes: int = 15
     # Minimum cosine similarity for a confident KB answer; chosen by eval/kb_eval.py.
     kb_min_score: float = 0.5
+    # Owner commerce controls are independent from summaries/customer email jobs.
+    commerce_jobs: bool = False
+    telegram_owner_user_id: int = 0
+    telegram_owner_chat_id: int = 0
+    owner_poll_seconds: int = 60
+    # Twilio setup only; outbound customer-call execution is a separate implementation gate.
+    calling_provider: str = ""
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = Field(default="", repr=False)
+    twilio_api_base_url: str = ""
+    twilio_trunking_base_url: str = ""
+    twilio_trunk_sid: str = ""
+    twilio_from_number: str = ""
+    twilio_sip_username: str = Field(default="", repr=False)
+    twilio_sip_password: str = Field(default="", repr=False)
+    livekit_outbound_trunk_id: str = ""
+    # One-shot, 60-second keypad capability probe. Never used by customer checkout/orders.
+    twilio_trial_to_number: str = Field(default="", repr=False)
+    twilio_trial_from_number: str = Field(default="", repr=False)
 
 
 @lru_cache

@@ -54,6 +54,8 @@ def default_limiters(enabled: bool = True) -> dict[str, RateLimiter]:
         "voice_token": RateLimiter(limit=limit(5), window=600),
         "chat_session": RateLimiter(limit=limit(10), window=600),
         "chat_message": RateLimiter(limit=limit(20), window=60),
+        # Per shop account: every order holds stock until someone cancels it.
+        "checkout": RateLimiter(limit=limit(10), window=600),
     }
 
 

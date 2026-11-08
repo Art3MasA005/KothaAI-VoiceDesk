@@ -6,10 +6,11 @@ from datetime import timedelta
 
 import asyncpg
 
-from backend.app.adapters.base import Actor, Order, ShopAdapter
+from backend.app.adapters.base import Actor, NewOrder, Order, ShopAdapter
 
 _ORDER_COLUMNS = (
-    "id, status::text, payment_method, total_bdt, items, address, courier_status, locked_until"
+    "id, status::text, payment_method, total_bdt, items, address, courier_status, locked_until, "
+    "payment_status"
 )
 
 
@@ -23,6 +24,7 @@ def _order(row: asyncpg.Record) -> Order:
         address=row["address"],
         courier_status=row["courier_status"],
         locked_until=row["locked_until"],
+        payment_status=row["payment_status"],
     )
 
 
@@ -49,8 +51,30 @@ class MockShopAdapter(ShopAdapter):
             order_id,
         )
 
+    async def notification_details(self, order_id: str) -> dict | None:
+        row = await self.conn.fetchrow(
+            "select o.id as order_id, c.name, c.phone, o.items, o.address, o.total_bdt, "
+            "o.payment_method, o.payment_status, o.status::text "
+            "from orders o join customers c on c.id = o.customer_id where o.id = $1",
+            order_id,
+        )
+        return dict(row) if row else None
+
     async def set_status(self, order_id: str, status: str, actor: Actor) -> Order:
         before = await self.conn.fetchval("select status::text from orders where id = $1", order_id)
+        # Only storefront orders reserved inventory at placement. Releasing it on cancellation
+        # uses the current items (including earlier quantity changes), once under the order lock.
+        if status == "cancelled" and before != "cancelled":
+            reserved = await self.conn.fetchrow(
+                "select items, checkout_key from orders where id = $1", order_id
+            )
+            if reserved["checkout_key"] is not None:
+                for item in sorted(reserved["items"], key=lambda i: i["product_id"]):
+                    await self.conn.execute(
+                        "update products set stock = stock + $2 where id = $1",
+                        item["product_id"],
+                        item["qty"],
+                    )
         row = await self.conn.fetchrow(
             f"update orders set status = $2::order_status, updated_by = $3::actor_type "
             f"where id = $1 returning {_ORDER_COLUMNS}",
@@ -59,6 +83,43 @@ class MockShopAdapter(ShopAdapter):
             actor.type,
         )
         await self._event(order_id, actor, "status_changed", {"status": before}, {"status": status})
+        return _order(row)
+
+    async def item_stock(self, product_id: int, *, for_update: bool = False) -> int | None:
+        lock = " for update" if for_update else ""
+        return await self.conn.fetchval(
+            f"select stock from products where id = $1{lock}", product_id
+        )
+
+    async def set_item_quantity(
+        self, order: Order, product_id: int, qty: int, actor: Actor
+    ) -> Order:
+        item = next(i for i in order.items if i["product_id"] == product_id)
+        delta = qty - item["qty"]
+        items = [
+            {**i, "qty": qty} if i["product_id"] == product_id else i
+            for i in order.items
+            if i["product_id"] != product_id or qty > 0
+        ]
+        total = order.total_bdt + delta * item["unit_price_bdt"]
+        await self.conn.execute(
+            "update products set stock = stock - $2 where id = $1", product_id, delta
+        )
+        row = await self.conn.fetchrow(
+            f"update orders set items = $2, total_bdt = $3, updated_by = $4::actor_type "
+            f"where id = $1 returning {_ORDER_COLUMNS}",
+            order.id,
+            items,
+            total,
+            actor.type,
+        )
+        await self._event(
+            order.id,
+            actor,
+            "item_quantity_changed",
+            {"items": order.items, "total_bdt": order.total_bdt},
+            {"items": items, "total_bdt": total},
+        )
         return _order(row)
 
     async def set_address(self, order_id: str, address: str, actor: Actor) -> Order:
@@ -118,6 +179,26 @@ class MockShopAdapter(ShopAdapter):
             "where id = $1 and (verify_failures <> 0 or verify_failures_at is not null)",
             order_id,
         )
+
+    async def create_order(self, new: NewOrder) -> Order:
+        row = await self.conn.fetchrow(
+            "insert into orders (id, customer_id, items, total_bdt, payment_method, "
+            "payment_status, status, address, courier_status, updated_by, checkout_key) "
+            "values ('DB-' || nextval('order_number_seq'), $1, $2, $3, $4, $5, $6::order_status, "
+            "$7, 'not_dispatched', 'system', $8) "
+            f"returning {_ORDER_COLUMNS}",
+            new.customer_id,
+            new.items,
+            new.total_bdt,
+            new.payment_method,
+            new.payment_status,
+            new.status,
+            new.address,
+            new.checkout_key,
+        )
+        order = _order(row)
+        await self._event(order.id, Actor("system"), "order_placed", None, {"status": new.status})
+        return order
 
     async def record_approval_decision(
         self, order_id: str, kind: str, amount_bdt: int | None, status: str, actor: Actor

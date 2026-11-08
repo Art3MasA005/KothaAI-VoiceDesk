@@ -205,7 +205,7 @@ async def test_order_status_for_the_verified_order(client, aconn):
     body = r.json()
     assert body["order_id"] == RAHIM_ORDER
     assert body["status"] == "shipped" and body["courier_status"] == "out_for_delivery"
-    assert body["items"] and set(body["items"][0]) == {"name_bn", "name_en", "qty"}
+    assert body["items"] and set(body["items"][0]) == {"product_id", "name_bn", "name_en", "qty"}
 
 
 async def test_order_status_requires_verification(client):
