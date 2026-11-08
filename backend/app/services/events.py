@@ -46,6 +46,9 @@ PATHS = {
     "conversation.summary": "kothabot-summary",
     "handoff.created": "kothabot-handoff",
     "approval.decided": "kothabot-approval",
+    "order.placed": "kothabot-order",
+    "order.decided": "kothabot-order-decision",
+    "owner.reply": "kothabot-owner-reply",
 }
 
 
@@ -133,14 +136,18 @@ async def enqueue(
     return row is not None
 
 
-async def _claim_due(conn: asyncpg.Connection, limit: int) -> list[asyncpg.Record]:
+async def _claim_due(
+    conn: asyncpg.Connection, limit: int, event_types: tuple[str, ...] | None = None
+) -> list[asyncpg.Record]:
     return await conn.fetch(
         "update outbound_events set next_attempt_at = now() + $2::interval "
         "where id in (select id from outbound_events where status = 'pending' "
-        "and next_attempt_at <= now() order by id limit $1 for update skip locked) "
+        "and next_attempt_at <= now() and ($3::text[] is null or event_type=any($3)) "
+        "order by id limit $1 for update skip locked) "
         "returning id, event_id::text, event_type, payload, attempts",
         limit,
         timedelta(seconds=CLAIM_LEASE_SECONDS),
+        list(event_types) if event_types is not None else None,
     )
 
 
@@ -184,12 +191,13 @@ async def deliver_due(
     settings: Settings,
     enrich: Enricher | None = None,
     limit: int = 10,
+    event_types: tuple[str, ...] | None = None,
 ) -> int:
     """Send every event that is due. Returns how many were delivered."""
     if not configured(settings):
         return 0
     async with conn_factory() as conn:
-        rows = await _claim_due(conn, limit)
+        rows = await _claim_due(conn, limit, event_types)
     delivered = 0
     for row in rows:
         error: str | None = None

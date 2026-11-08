@@ -45,10 +45,12 @@
       "parameters": {
         "fromEmail": "Deshi Bazar <REPLACE_WITH_SENDER_ADDRESS>",
         "toEmail": "={{ $json.data.to_email }}",
-        "subject": "Deshi Bazar: আপনার যাচাই কোড / your verification code",
+        "subject": "Deshi Bazar: your verification code",
         "emailFormat": "text",
-        "text": "=আপনার কোড: {{ $json.data.code }}\nYour code: {{ $json.data.code }}\n\n{{ $json.data.valid_minutes }} মিনিট পর্যন্ত চলবে। কাউকে বলবেন না।\nValid for {{ $json.data.valid_minutes }} minutes. Never share it.",
-        "options": {}
+        "text": "=Hello,\n\nYour Deshi Bazar verification code is {{ $json.data.code }}.\n\nIt is valid for {{ $json.data.valid_minutes }} minutes. Never share it with anyone, including our staff. If you did not ask for this code, you can ignore this email.\n\nDeshi Bazar",
+        "options": {
+          "appendAttribution": false
+        }
       }
     }
   ],

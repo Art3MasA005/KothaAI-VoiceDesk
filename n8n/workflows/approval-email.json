@@ -45,10 +45,12 @@
       "parameters": {
         "fromEmail": "Deshi Bazar <REPLACE_WITH_SENDER_ADDRESS>",
         "toEmail": "={{ $json.data.to_email }}",
-        "subject": "Deshi Bazar: আপনার অনুরোধের সিদ্ধান্ত / decision on your request",
+        "subject": "Deshi Bazar: decision on your request",
         "emailFormat": "text",
-        "text": "=অর্ডার {{ $json.data.order_id }}: আপনার {{ {refund: 'রিফান্ড', partial_refund: 'আংশিক রিফান্ড', discount: 'ডিসকাউন্ট'}[$json.data.type] }} অনুরোধ ({{ $json.data.amount_bdt }} টাকা) {{ $json.data.status === 'approved' ? 'অনুমোদিত হয়েছে' : 'অনুমোদিত হয়নি' }}।\nOrder {{ $json.data.order_id }}: your {{ String($json.data.type).replace('_', ' ') }} request ({{ $json.data.amount_bdt }} BDT) was {{ $json.data.status }}.\n\n{{ $json.data.status === 'approved' ? 'পরের ধাপ আমরা শিগগির জানাব। / We will follow up with the next steps.' : 'প্রশ্ন থাকলে আমাদের সাথে যোগাযোগ করুন। / Please contact us with any questions.' }}",
-        "options": {}
+        "text": "=Hello,\n\nYour {{ String($json.data.type).replace('_', ' ') }} request of BDT {{ $json.data.amount_bdt }} for order {{ $json.data.order_id }} was {{ $json.data.status }}.\n\n{{ $json.data.status === 'approved' ? 'We will follow up with the next steps soon.' : 'If you have any questions, please contact us.' }}\n\nDeshi Bazar",
+        "options": {
+          "appendAttribution": false
+        }
       }
     }
   ],

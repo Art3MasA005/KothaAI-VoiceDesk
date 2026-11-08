@@ -16,10 +16,13 @@ from backend.app.services import events
 N8N = Path(__file__).resolve().parents[2] / "n8n"
 SECRET = "n8n-test-secret"
 WEBHOOK_FLOWS = [
+    "owner-reply.json",
+    "order-alert.json",
     "otp-email.json",
     "summary-email.json",
     "handoff-alert.json",
     "approval-email.json",
+    "order-decision-email.json",
 ]
 
 
@@ -183,3 +186,59 @@ def test_combined_ships_keep_alive_disabled_and_everything_else_enabled():
     for node in combined_flow()["nodes"]:
         should_be_off = node["name"].startswith("Keep-alive - ") and "note" not in node["name"]
         assert bool(node.get("disabled")) == should_be_off, node["name"]
+
+
+def test_owner_inbox_has_private_storage_and_a_safe_empty_response():
+    flow = load_builder().owner_inbox()
+    assert flow["active"] is False
+    assert flow["settings"]["saveDataSuccessExecution"] == "none"
+    assert flow["settings"]["saveDataErrorExecution"] == "none"
+    assert flow["settings"]["saveManualExecutions"] is False
+    read = next(n for n in flow["nodes"] if n["name"].endswith("Read pending commands"))
+    assert read["parameters"]["limit"] == 10 and read["alwaysOutputData"]
+    ack = next(n for n in flow["nodes"] if n["name"].endswith("Acknowledge command"))
+    assert ack["parameters"]["columns"]["value"] == {"done": True, "text": ""}
+    for hook in (n for n in flow["nodes"] if n["type"] == "n8n-nodes-base.webhook"):
+        (hop,) = flow["connections"][hook["name"]]["main"][0]
+        verifier = next(n for n in flow["nodes"] if n["name"] == hop["node"])
+        assert "sameString(expected, signature)" in verifier["parameters"]["jsCode"]
+
+
+@needs_node
+@pytest.mark.parametrize(
+    "case", ["valid", "wrong_user", "wrong_chat", "forwarded", "edited", "long"]
+)
+def test_telegram_inbox_authorizes_original_owner_messages_only(tmp_path, case):
+    script = (N8N / "owner_update.js").read_text(encoding="utf-8")
+    script = script.replace("REPLACE_WITH_OWNER_USER_ID", "123")
+    script = script.replace("REPLACE_WITH_OWNER_CHAT_ID", "123")
+    message = {"from": {"id": 123}, "chat": {"id": 123, "type": "private"}, "text": "/help"}
+    update = {"update_id": 1, "message": message}
+    if case == "wrong_user":
+        message["from"]["id"] = 999
+    elif case == "wrong_chat":
+        message["chat"]["id"] = 999
+    elif case == "forwarded":
+        message["forward_origin"] = {"type": "user"}
+    elif case == "edited":
+        update = {"update_id": 1, "edited_message": message}
+    elif case == "long":
+        message["text"] = "x" * 1001
+    harness = tmp_path / "owner.cjs"
+    harness.write_text(
+        "const fs=require('fs');const [code,data]=JSON.parse(fs.readFileSync(0,'utf8'));"
+        "const result=new Function('$input',code)({first:()=>({json:data})});"
+        "console.log(JSON.stringify(result));",
+        encoding="utf-8",
+    )
+    result = subprocess.run(
+        [shutil.which("node"), str(harness)],
+        input=json.dumps([script, update]),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+        timeout=10,
+    )
+    normalized = json.loads(result.stdout)
+    assert len(normalized) == (1 if case == "valid" else 0)

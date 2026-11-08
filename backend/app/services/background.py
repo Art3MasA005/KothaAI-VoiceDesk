@@ -17,7 +17,7 @@ import httpx
 from agent_core.llm import LLM, LLMConfig, OpenRouterLLM
 from backend.app.config import Settings
 from backend.app.db import ConnFactory
-from backend.app.services.events import deliver_due
+from backend.app.services.events import PATHS, deliver_due
 from backend.app.services.postprocess import (
     close_idle_sessions,
     enrich_for_delivery,
@@ -54,7 +54,16 @@ async def run_once(
     jobs = [close_idle()]
     if llm is not None:
         jobs.append(process_pending(conn_factory, llm, settings))
-    jobs.append(deliver_due(conn_factory, client, settings, enrich=enrich_for_delivery))
+    event_types = tuple(
+        event
+        for event in PATHS
+        if settings.commerce_jobs or event not in ("order.placed", "owner.reply", "order.decided")
+    )
+    jobs.append(
+        deliver_due(
+            conn_factory, client, settings, enrich=enrich_for_delivery, event_types=event_types
+        )
+    )
     for job in jobs:
         try:
             await job

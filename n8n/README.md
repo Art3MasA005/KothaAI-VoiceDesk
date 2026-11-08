@@ -1,8 +1,12 @@
 # n8n workflows
 
-n8n only ever *receives* events from the backend (CLAUDE.md rule 17). It sends the emails and the
+n8n receives signed events from the backend (CLAUDE.md rule 17). It sends the emails and the
 Telegram message, and pings the backend so the free server stays awake. It never reads the
 database and never sits on a live call or chat.
+
+The owner commerce extension also accepts allowlisted Telegram owner messages into an n8n
+Data Table. The local backend polls it over signed HTTPS and acknowledges committed results.
+Setup and current activation status: [Telegram commerce](../docs/telegram-commerce.md).
 
 | File | Webhook path | Trigger | What it does |
 | --- | --- | --- | --- |
@@ -10,6 +14,10 @@ database and never sits on a live call or chat.
 | `workflows/summary-email.json` | `kothabot-summary` | conversation ended | emails the summary to the customer on file |
 | `workflows/handoff-alert.json` | `kothabot-handoff` | agent created a handoff ticket | Telegram message to the admin |
 | `workflows/approval-email.json` | `kothabot-approval` | admin approved or rejected a refund/discount | emails the decision to the customer on file |
+| `workflows/order-decision-email.json` | `kothabot-order-decision` | owner confirmed or rejected a pending COD order in Telegram | emails the customer that the order is confirmed or cancelled |
+| `workflows/order-alert.json` | `kothabot-order` | checkout committed | customer details and products to the owner |
+| `workflows/owner-reply.json` | `kothabot-owner-reply` | owner command processed | result to the owner |
+| `workflows/owner-inbox.json` | `kothabot-owner-poll`, `kothabot-owner-ack` | owner Telegram message / signed backend poll | private command inbox for localhost |
 | `workflows/keep-alive.json` | – | every 10 minutes | `GET /health` on the backend (also wakes Supabase) |
 
 The files are generated: change `build_workflows.py` or `verify_signature.js`, run
@@ -25,7 +33,7 @@ The files are generated: change `build_workflows.py` or `verify_signature.js`, r
    `PASTE_N8N_WEBHOOK_SECRET_HERE` with the same secret. (If your n8n allows env access in
    nodes, set `KOTHABOT_WEBHOOK_SECRET` there instead.) While the placeholder is in place every
    request is refused, which is the safe default.
-5. **Email** (`otp-email`, `summary-email`, `approval-email`): open the *Send email* node, pick an SMTP credential
+5. **Email** (`otp-email`, `summary-email`, `approval-email`, `order-decision-email`): open the *Send email* node, pick an SMTP credential
    (a Gmail app password works) and set the sender address.
 6. **Telegram** (`handoff-alert`): message @BotFather, send `/newbot`, copy the token and add a
    *Telegram API* credential in n8n. Send any message to your bot, open

@@ -250,7 +250,28 @@ async def enrich_for_delivery(
 ) -> dict[str, Any] | None:
     """Add the recipient's email at send time (it is never stored in the queue). None = there
     is nobody to email, so the event is finished without a send."""
-    if event_type not in ("conversation.summary", "approval.decided"):
+    if event_type == "order.placed":
+        details = await get_shop(conn).notification_details(data["order_id"])
+        if details is None:
+            return None
+        items = "\n".join(
+            f"- {i['name_en']} / {i['name_bn']} x {i['qty']} @ BDT {i['unit_price_bdt']}"
+            for i in details["items"]
+        )
+        message = (
+            f"New Deshi Bazar order\nOrder: {details['order_id']}\n"
+            f"Name: {details['name']}\nPhone: {details['phone']}\n\n"
+            f"Products:\n{items}\n\nDelivery address: {details['address']}\n"
+            f"Total: BDT {details['total_bdt']}\n"
+            f"Payment: {details['payment_method']} ({details['payment_status']})\n"
+            f"Status: {details['status']}\n\n"
+            # Telegram makes "/confirm_10252" one tappable command; "/confirm DB-10252" is not.
+            f"Confirm: /confirm_{details['order_id'][3:]}\n"
+            f"Reject: /reject_{details['order_id'][3:]}\n"
+            "Or reply to this message with: ok / reject <reason>"
+        )
+        return {**details, "message": message[:3900]}
+    if event_type not in ("conversation.summary", "approval.decided", "order.decided"):
         return data
     order_id = data.get("order_id")
     email = await get_shop(conn).customer_email(order_id) if order_id else None

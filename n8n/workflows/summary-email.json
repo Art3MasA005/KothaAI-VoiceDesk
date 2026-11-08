@@ -45,10 +45,12 @@
       "parameters": {
         "fromEmail": "Deshi Bazar <REPLACE_WITH_SENDER_ADDRESS>",
         "toEmail": "={{ $json.data.to_email }}",
-        "subject": "Deshi Bazar: আপনার কথোপকথনের সারসংক্ষেপ / conversation summary",
+        "subject": "Deshi Bazar: summary of your conversation",
         "emailFormat": "text",
-        "text": "={{ $json.data.summary }}\n\nOrder: {{ $json.data.order_id }}\n{{ $json.data.follow_up_needed ? 'আমাদের একজন কর্মী আপনার সাথে যোগাযোগ করবেন। / A team member will follow up.' : '' }}",
-        "options": {}
+        "text": "=Hello,\n\nHere is a summary of your conversation with Deshi Bazar support:\n\n{{ $json.data.summary }}\n\nOrder: {{ $json.data.order_id }}\n{{ $json.data.follow_up_needed ? 'A team member will follow up with you.' : '' }}\n\nDeshi Bazar",
+        "options": {
+          "appendAttribution": false
+        }
       }
     }
   ],
