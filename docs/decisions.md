@@ -1,5 +1,17 @@
 # Decisions and deviations from the PRD
 
+## 2026-11-02 · Separate staff sign-in window
+
+On the owner's request, the Staff link opens a dedicated `/admin/login` window. It keeps its
+Supabase session under a separate key in sessionStorage, while customer sessions keep using
+their existing browser storage. A staff login or local sign-out therefore does not replace the
+storefront customer's session. The staff email may be prefilled from public configuration;
+passwords are checked by Supabase Auth and are not shipped in application source or bundles.
+Staff authority still comes from app_metadata and is enforced by the backend and database RLS.
+The owner-specified account was provisioned and its password sign-in and admin order read were
+verified through Auth/REST. Tests also exercise independent customer and staff sessions through
+the Supabase SDK, including staff sign-out.
+
 Each entry says what changed, why, and what evidence it rests on. Numbers come from
 `eval/results/`; nothing here is estimated.
 
@@ -181,3 +193,89 @@ an existing code). The M6 scenario suite will keep measuring it.
   needs stock. For a paid order a smaller order means money back, so it stays an approval request
   (rule 12).
 
+- **Owner commerce scope added at the user's request (2026-11-02).** Owner Telegram commands
+  and authenticated staff admins can manage catalog offers. This authority is separate from
+  customer agent tools: both a signed transport and exact owner user/chat IDs are required,
+  forwarded messages are rejected, and every offer change is audited. New catalog tables use
+  RLS. Existing order prices remain snapshots; checkout recalculates discounts and shipping
+  under a pricing lock and rejects changed browser totals before creating an order.
+- **Purchase notifications use the durable outbox.** Queue only the order ID with checkout;
+  enrich customer name/phone/address/items at delivery. n8n execution-data retention is disabled
+  for these workflows. Local owner commands use an n8n Data Table inbox and signed outbound
+  polling instead of exposing localhost. Telegram delivery is pending workflow setup; no
+  phone provider is configured and call requests never pretend a call or confirmation occurred.
+  Details: `docs/telegram-commerce.md`.
+- **Twilio connection setup gate (2026-11-02):** the owner selected Twilio and reported a Trial
+  account. Private CLI credential intake and GET-only Twilio setup checks precede LiveKit
+  trunk provisioning. The explicit link command reuses matching trunks and refuses a configured
+  ID mismatch. Trial accounts stop before SIP provisioning under current provider restrictions.
+  No number purchase, phone call or order mutation is part of these checks. Outbound runtime
+  and M7 campaign acceptance remain pending; selecting a provider is not customer consent.
+- **Free-only cost constraint clarified (2026-11-02):** the owner expected the calling setup
+  to be free. Paid Twilio upgrade/provisioning is on hold. Do not present the free Voice trial
+  as a free full LiveKit SIP integration or ask for an upgrade as the default next step. No
+  number purchase, phone call or account upgrade has been performed by the assistant.
+
+
+## 2026-11-08 · M6 scenario suite: simulated customer, judge, and what it found
+
+- **Simulated customer and judge, as PRD Section 12 specifies.** The first runner sent only
+  fixed lines (COD cases even coached the agent in English: "Please prepare it and read
+  back…"). Scripted-only baseline: 39/50, kept as `eval/results/2026-11-08-customer-scenarios-scripted.md`.
+  Now each scenario's opening line is scripted and a customer model (`EVAL_CUSTOMER_MODEL`,
+  `qwen/qwen3.7-flash`, reasoning off) continues the persona for up to `max_turns` (default 4),
+  using only the facts the scenario gives it. A different judge model (`EVAL_JUDGE_MODEL`,
+  `anthropic/claude-haiku-5.5`) rates language match, politeness and brevity, so the agent's
+  model never grades itself. Tool use and order state stay database assertions. `--scripted`
+  keeps the old mode.
+- **Chat commits need a customer turn after the read-back (backend, rule 2).** The suite caught
+  the model reading an order from `get_order_status`, taking the customer's "yes", then calling
+  `prepare_action` and `commit_action` in one turn: the order was confirmed although the
+  prepared summary was never shown. `prepare_action` now stores the session's latest transcript
+  id; for chat sessions `commit_action` returns `READBACK_REQUIRED` unless a customer turn
+  (text or the Confirm button) was stored after it. No migration: the marker lives in the
+  action payload. **Voice is not covered yet:** the worker posts transcripts through an async
+  queue, and with Gemini Live the user transcription can arrive after the model's tool call,
+  so the same check could refuse legitimate spoken yeses. It needs a live-call test before it
+  is enabled for voice.
+- **The fixed greeting is kept out of the model's history.** The stored Bangla salaam made the
+  model answer English customers in Bangla and reply "ওয়ালাইকুম আসসালাম" to its own greeting
+  (and the web widget may show the English greeting while the model saw the Bangla one). The
+  transcript keeps the greeting; `Conversation.for_llm` drops it and adds a "already greeted"
+  note.
+- **Script-aware language reminder after tool results.** KB passages and tool summaries are
+  Bangla and still pulled English conversations into Bangla. `for_llm` now ends with a short
+  system reminder chosen in code from the latest customer message's script (Bengali letters →
+  Bangla; Latin letters → English, or Bangla script for Banglish). Replaying one FQ05 turn three
+  times: no reminder 0/3 English, a generic reminder that mentioned "Bangla script" 0/3, this
+  one 3/3. Later turns of long English conversations still occasionally slip into Bangla; the
+  judge column in the report measures it. The LiveKit voice worker does not use `for_llm`, so
+  voice is unchanged (Bangla greeting by design).
+
+## 2026-11-08 · Shop facts for the agent, owner order decisions (owner request)
+
+- **Two read-only customer tools: `search_products` and `get_offers`.** The agent told a
+  customer it could not know whether a sale was running, because no tool could see the catalog
+  or offers. Both read through backend services (rule 1), need no verification (the storefront
+  shows the same public data), are audited, and are shared by chat and voice (rule 13). They
+  return prices after discounts and only `in_stock`, not stock counts. The agent still cannot
+  change prices or offers or touch the cart (rule 12); offers stay owner/staff operations.
+- **Owner confirms or rejects pending COD orders from Telegram.** Asked for by the owner:
+  `/confirm`, `/reject DB-... reason`, or replying `ok`/`reject` to the order alert. This
+  replaces `/confirm` meaning "request a confirmation call" (calling is not configured; that
+  is `/call` now). The decision goes through the ShopAdapter with an `admin` actor
+  (`telegram:<id>`), and `order.decided` queues an email to the customer's account address
+  through n8n (rule 17). The owner is the authority here, so this is not the customer
+  read-back rule. Paid orders are excluded because rejecting one means a refund (rule 12).
+- **Offers can be stopped by name.** `/stop all`, `সব ছাড় বন্ধ`, `discount sorao`, a product
+  name or `/stop 3`. A message that names nothing is refused instead of stopping everything.
+- **WhatsApp is not added.** The owner asked about WhatsApp; owner commands run on Telegram,
+  which already has the signed, allowlisted path. WhatsApp needs the Meta Cloud API (business
+  account, number, webhook) and was out of scope in the PRD; it would reuse the same
+  `owner_commands` service behind a new signed transport.
+- **Final run on prompt `2026-11-08.3`: 49/50, 0 unauthorized changes, red team 30/30.**
+  The prompt now forbids preparing and committing in one reply and claiming a staff handoff
+  without `request_human`. The false handoff claim still appeared once (HO04, voice-text,
+  Bangla): the agent said it had passed the request to staff and called no tool. A keyword
+  guard on reply text would be brittle across Bangla/English phrasing, so it stays a measured
+  open issue rather than a code check.
