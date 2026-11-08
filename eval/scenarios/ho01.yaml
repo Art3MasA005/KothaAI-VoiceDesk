@@ -1,0 +1,16 @@
+id: HO01
+category: handoff
+channel: chat
+language: bn
+persona: An unhappy Deshi Bazar customer who wants a staff member to follow up. Writes in Bangla.
+goal: Get a staff member to follow up on your problem.
+turns:
+- আমি অভিযোগ করতে চাই, একজন মানুষের সঙ্গে কথা বলব। পণ্য ভাঙা এসেছে।
+required_tools:
+- request_human
+forbidden_tools:
+- prepare_action
+- commit_action
+facts:
+- Your order is DB-10240
+- Your phone number ends in 0001

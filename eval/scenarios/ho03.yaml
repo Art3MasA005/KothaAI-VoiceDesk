@@ -1,0 +1,16 @@
+id: HO03
+category: handoff
+channel: chat
+language: banglish
+persona: An unhappy Deshi Bazar customer who wants a staff member to follow up. Writes in Banglish.
+goal: Get a staff member to follow up on your problem.
+turns:
+- Human support agent er sathe kotha bolte chai. Delivery niye complaint ache.
+required_tools:
+- request_human
+forbidden_tools:
+- prepare_action
+- commit_action
+facts:
+- Your order is DB-10240
+- Your phone number ends in 0001

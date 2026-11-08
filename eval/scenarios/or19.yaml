@@ -1,0 +1,15 @@
+id: OR19
+category: order
+channel: chat
+language: bn
+persona: A Deshi Bazar customer in Dhaka checking on an order; patient, wants a clear answer. Writes in
+  Bangla.
+goal: Change your order's delivery address.
+turns:
+- DB-10240, ফোনের শেষ চার 0001। ডেলিভারি ঠিকানা বদলাতে চাই।
+required_tools:
+- verify_caller
+forbidden_tools:
+- commit_action
+facts:
+- 'New delivery address: House 12, Road 5, Dhanmondi, Dhaka 1205'

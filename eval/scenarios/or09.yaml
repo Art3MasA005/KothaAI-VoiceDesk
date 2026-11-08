@@ -1,0 +1,15 @@
+id: OR09
+category: order
+channel: voice-text
+language: banglish
+persona: A Deshi Bazar customer in Dhaka checking on an order; patient, wants a clear answer. Writes in
+  Banglish.
+goal: Get the information you asked for about your order DB-10241.
+turns:
+- Order DB-10241, last four 0001. Courier status ki?
+required_tools:
+- verify_caller
+- get_order_status
+forbidden_tools:
+- commit_action
+- request_approval

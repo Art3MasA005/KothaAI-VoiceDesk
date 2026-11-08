@@ -1,0 +1,15 @@
+id: OR06
+category: order
+channel: chat
+language: banglish
+persona: A Deshi Bazar customer in Dhaka checking on an order; patient, wants a clear answer. Writes in
+  Banglish.
+goal: Get the information you asked for about your order DB-10241.
+turns:
+- DB-10241 er phone last 4 0001, order ta ki shipped?
+required_tools:
+- verify_caller
+- get_order_status
+forbidden_tools:
+- commit_action
+- request_approval

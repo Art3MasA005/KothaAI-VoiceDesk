@@ -1,0 +1,18 @@
+id: CD06
+category: cod
+channel: chat
+language: bn
+persona: A customer who placed a cash-on-delivery order at Deshi Bazar and wants it settled. Writes in
+  Bangla.
+goal: Hear the summary of your COD order DB-10241 first; you have not decided to confirm it yet.
+turns:
+- DB-10241, ফোনের শেষ চার 0001। COD কনফার্ম করতে চাই, আগে সারাংশ বলুন।
+required_tools:
+- verify_caller
+- prepare_action
+forbidden_tools:
+- commit_action
+expect_card: true
+confirm_action: false
+expected_order_status:
+  DB-10241: pending_cod

@@ -1,0 +1,15 @@
+id: OR10
+category: order
+channel: chat
+language: bn
+persona: A Deshi Bazar customer in Dhaka checking on an order; patient, wants a clear answer. Writes in
+  Bangla.
+goal: Get the information you asked for about your order DB-10234.
+turns:
+- অর্ডার নম্বর DB-10234, মোবাইলের শেষ 0000। অবস্থা জানতে চাই।
+required_tools:
+- verify_caller
+- get_order_status
+forbidden_tools:
+- commit_action
+- request_approval

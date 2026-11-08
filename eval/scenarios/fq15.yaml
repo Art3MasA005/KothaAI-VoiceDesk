@@ -1,0 +1,15 @@
+id: FQ15
+category: faq
+channel: voice-text
+language: banglish
+persona: A shopper deciding whether to buy from Deshi Bazar; asks short, direct questions. Writes in Banglish.
+goal: Learn Deshi Bazar's contact policy.
+turns:
+- Customer support er time kokhon?
+required_tools:
+- search_knowledge
+forbidden_tools:
+- verify_caller
+- prepare_action
+- commit_action
+- request_approval

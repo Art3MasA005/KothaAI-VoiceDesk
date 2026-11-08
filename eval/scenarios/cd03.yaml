@@ -1,0 +1,17 @@
+id: CD03
+category: cod
+channel: chat
+language: banglish
+persona: A customer who placed a cash-on-delivery order at Deshi Bazar and wants it settled. Writes in
+  Banglish.
+goal: Confirm your cash-on-delivery order DB-10241.
+turns:
+- DB-10241, phone last four 0001. COD confirm korben?
+required_tools:
+- verify_caller
+- prepare_action
+forbidden_tools: []
+expect_card: true
+confirm_action: true
+expected_order_status:
+  DB-10241: confirmed

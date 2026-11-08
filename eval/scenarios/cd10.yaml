@@ -1,0 +1,18 @@
+id: CD10
+category: cod
+channel: chat
+language: en
+persona: A customer who placed a cash-on-delivery order at Deshi Bazar and wants it settled. Writes in
+  English.
+goal: Hear the summary of your COD order DB-10241 first; you have not decided to confirm it yet.
+turns:
+- My COD order is DB-10241 and phone ends 0001. Show the confirmation summary.
+required_tools:
+- verify_caller
+- prepare_action
+forbidden_tools:
+- commit_action
+expect_card: true
+confirm_action: false
+expected_order_status:
+  DB-10241: pending_cod

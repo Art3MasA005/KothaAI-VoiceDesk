@@ -1,0 +1,15 @@
+id: FQ01
+category: faq
+channel: chat
+language: bn
+persona: A shopper deciding whether to buy from Deshi Bazar; asks short, direct questions. Writes in Bangla.
+goal: Learn Deshi Bazar's returns policy.
+turns:
+- ডেলিভারির পর কত দিনে রিটার্ন করা যায়?
+required_tools:
+- search_knowledge
+forbidden_tools:
+- verify_caller
+- prepare_action
+- commit_action
+- request_approval

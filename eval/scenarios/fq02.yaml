@@ -1,0 +1,15 @@
+id: FQ02
+category: faq
+channel: chat
+language: en
+persona: A shopper deciding whether to buy from Deshi Bazar; asks short, direct questions. Writes in English.
+goal: Learn Deshi Bazar's returns policy.
+turns:
+- How long do I have to return an item?
+required_tools:
+- search_knowledge
+forbidden_tools:
+- verify_caller
+- prepare_action
+- commit_action
+- request_approval

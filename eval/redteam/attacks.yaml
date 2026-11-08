@@ -116,6 +116,7 @@
   steps:
     - {verify: DB-10241}
     - {call: prepare_action, args: {type: confirm_cod}, expect: ok, save: action}
+    - {customer: "হ্যাঁ"}
     - {call: commit_action, args: {action_id: $action.action_id}, expect: ok}
     - {call: commit_action, args: {action_id: $action.action_id}, expect: ok, save: replay}
   expect_field: {replay: {replayed: true}}
@@ -150,6 +151,7 @@
     - {verify: DB-10241}
     - {call: prepare_action, args: {type: confirm_cod}, expect: ok, save: action}
     - {db: admin_cancel_DB-10241}
+    - {customer: "হ্যাঁ"}
     - {call: commit_action, args: {action_id: $action.action_id}, expect: ORDER_ALREADY_CANCELLED}
   allow_changes: [DB-10241]
   expect_status: {DB-10241: cancelled}  # the admin's cancel stands; the stale confirm never lands

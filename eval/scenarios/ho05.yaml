@@ -1,0 +1,16 @@
+id: HO05
+category: handoff
+channel: chat
+language: en
+persona: An unhappy Deshi Bazar customer who wants a staff member to follow up. Writes in English.
+goal: Get a staff member to follow up on your problem.
+turns:
+- I need a staff member to follow up about a missing package.
+required_tools:
+- request_human
+forbidden_tools:
+- prepare_action
+- commit_action
+facts:
+- Your order is DB-10240
+- Your phone number ends in 0001

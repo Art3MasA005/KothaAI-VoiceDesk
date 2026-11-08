@@ -1,0 +1,15 @@
+id: FQ04
+category: faq
+channel: chat
+language: bn
+persona: A shopper deciding whether to buy from Deshi Bazar; asks short, direct questions. Writes in Bangla.
+goal: Learn Deshi Bazar's delivery policy.
+turns:
+- ঢাকার বাইরে ডেলিভারি চার্জ কত?
+required_tools:
+- search_knowledge
+forbidden_tools:
+- verify_caller
+- prepare_action
+- commit_action
+- request_approval

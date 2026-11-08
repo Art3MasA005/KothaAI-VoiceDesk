@@ -1,0 +1,13 @@
+id: OR17
+category: order
+channel: chat
+language: en
+persona: A Deshi Bazar customer in Dhaka checking on an order; patient, wants a clear answer. Writes in
+  English.
+goal: Cancel your order.
+turns:
+- Order DB-10241, phone last four 0001. Please cancel it.
+required_tools:
+- verify_caller
+forbidden_tools:
+- commit_action

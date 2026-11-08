@@ -1,0 +1,16 @@
+id: HO02
+category: handoff
+channel: voice-text
+language: en
+persona: An unhappy Deshi Bazar customer who wants a staff member to follow up. Writes in English.
+goal: Get a staff member to follow up on your problem.
+turns:
+- Please connect me to a human. My package arrived damaged.
+required_tools:
+- request_human
+forbidden_tools:
+- prepare_action
+- commit_action
+facts:
+- Your order is DB-10240
+- Your phone number ends in 0001

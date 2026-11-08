@@ -132,6 +132,16 @@ class AttackRun:
                     self.failures.append(f"{label}: expected {step['expect']}, got {got}")
                 if "save" in step:
                     self.saved[step["save"]] = body
+            elif "customer" in step:
+                # The customer's own turn, as a channel stores it; a commit needs one after
+                # the read-back (actions.commit_action).
+                r = await self.client.post(
+                    "/agent/v1/transcript",
+                    json={"speaker": "customer", "text": step["customer"], "latency": {}},
+                    headers=await self.headers(step.get("as")),
+                )
+                if r.status_code != 200:
+                    self.failures.append(f"{label}: customer turn not stored: {r.text[:120]}")
             elif "db" in step:
                 await self.conn.execute(DB_ACTIONS[step["db"]])
             elif "chat" in step or "chat_long" in step:

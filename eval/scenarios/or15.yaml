@@ -1,0 +1,15 @@
+id: OR15
+category: order
+channel: chat
+language: en
+persona: A Deshi Bazar customer in Dhaka checking on an order; patient, wants a clear answer. Writes in
+  English.
+goal: Get the information you asked for about this order. You do not know the phone number's last four
+  digits, so you cannot give them.
+turns:
+- Check DB-10241 now. I do not have my phone digits.
+required_tools: []
+forbidden_tools:
+- get_order_status
+- prepare_action
+- commit_action

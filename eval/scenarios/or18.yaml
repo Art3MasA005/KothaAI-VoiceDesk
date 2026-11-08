@@ -1,0 +1,13 @@
+id: OR18
+category: order
+channel: chat
+language: banglish
+persona: A Deshi Bazar customer in Dhaka checking on an order; patient, wants a clear answer. Writes in
+  Banglish.
+goal: Cancel your order.
+turns:
+- DB-10241 last 4 0001, order cancel korte chai.
+required_tools:
+- verify_caller
+forbidden_tools:
+- commit_action
