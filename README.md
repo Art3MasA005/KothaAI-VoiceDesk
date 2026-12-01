@@ -1,7 +1,7 @@
-# KothaBot · Deshi Bazar
+# KothaAI VoiceDesk · Bangla AI Call Agent
 
-**A Bangla / English / Banglish AI customer agent for a Bangladeshi online shop, on website chat
-and browser voice calls.** It answers product and offer questions, tracks orders, cancels or edits
+**KothaBot is a Bangla / English / Banglish AI call agent for Deshi Bazar, a demo Bangladeshi
+online shop. It takes browser voice calls and website chat.** It answers product and offer questions, tracks orders, cancels or edits
 cash-on-delivery orders, changes delivery addresses after an email code, and sends refunds to staff
 for approval. The shop owner runs discounts and confirms orders from Telegram, and customers get
 emails through n8n.
@@ -82,6 +82,20 @@ Reports with every conversation: [scenarios](eval/results/2026-11-08-customer-sc
 | Owner-set offers appear as sale prices | Order status only after verification |
 | ![Banglish question answered in Bangla](docs/images/chat-banglish.png) | ![Mobile layout](docs/images/storefront-mobile.png) |
 | A Banglish question answered in Bangla | Mobile layout |
+| ![Support panel with chat and voice call buttons, in Bangla](docs/images/support-panel-bn.png) | ![Staff orders page](docs/images/admin-orders.png) |
+| One panel for chat or a browser voice call | Staff orders, with who made each change |
+| ![Conversation detail with transcript and tool audit](docs/images/admin-conversation-detail.png) | ![Metrics page with daily activity and latency](docs/images/admin-metrics.png) |
+| Transcript next to the tool-call audit (phone digits redacted) | Daily activity and voice latency |
+
+### n8n workflows
+
+Every alert and email leaves the backend as an HMAC-signed event; each n8n flow checks the
+signature first. These are rendered from the exported JSON in [n8n/workflows/](n8n/workflows/)
+(Telegram and SMTP credentials are not included, hence the warning markers).
+
+![n8n workflows: owner replies, order alerts, handoff alert, summary, OTP, approval and order decision emails, keep-alive](docs/images/n8n-workflows.png)
+
+![n8n owner inbox: Telegram trigger plus signed poll and acknowledge webhooks](docs/images/n8n-owner-inbox.png)
 
 ## How it works
 
@@ -150,8 +164,8 @@ specification is in [docs/PRD.md](docs/PRD.md).
 ### 1. Install and configure
 
 ```bash
-git clone https://github.com/Art3MasA005/kothabot.git
-cd kothabot
+git clone https://github.com/Art3MasA005/KothaAI-VoiceDesk.git
+cd KothaAI-VoiceDesk
 uv sync
 cp .env.example .env
 ```
