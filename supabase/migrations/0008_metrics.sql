@@ -1,7 +1,7 @@
--- 0008_metrics: daily numbers for the admin panel's metrics page (PRD F6).
+-- 0008_metrics: daily numbers for the admin panel's metrics page.
 --
 -- security_invoker: the view runs with the caller's rights, so the RLS policies on the tables
--- underneath decide what each role sees (S11); a role that cannot read call_sessions gets nothing.
+-- underneath decide what each role sees; a role that cannot read call_sessions gets nothing.
 -- Days are counted in Bangladesh time, where the shop is: a fixed UTC+6 (no daylight saving),
 -- written as an interval because not every Postgres build ships the time zone database.
 -- Latency is the median voice-to-voice time of voice turns, the same number

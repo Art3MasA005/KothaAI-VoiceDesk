@@ -1,4 +1,4 @@
-"""search_knowledge (PRD F3, S6), with an offline deterministic embedder (see conftest)."""
+"""search_knowledge, with an offline deterministic embedder (see conftest)."""
 
 import pytest
 from agent_helpers import audit_rows, open_session

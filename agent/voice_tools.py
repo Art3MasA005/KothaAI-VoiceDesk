@@ -2,7 +2,7 @@
 
 Each tool just forwards to the backend over HTTP; arguments are not interpreted here, so the
 model's JSON reaches the backend's validation untouched. While a slow tool runs, the agent says
-a short filler line instead of going silent (PRD Section 11).
+a short filler line instead of going silent.
 """
 
 from __future__ import annotations

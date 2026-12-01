@@ -1,4 +1,4 @@
-"""Measures barge-in from inside the worker (PRD F1: the agent stops within 300 ms).
+"""Measures barge-in from inside the worker (target: the agent stops within 300 ms).
 
 When the customer starts speaking while the agent is talking, this records how long the agent
 takes to leave its "speaking" state. It is the framework-side reaction time, so it excludes the

@@ -1,4 +1,4 @@
-"""Two-step commit for every order change (S4) with idempotent commits (S5).
+"""Two-step commit for every order change with idempotent commits.
 
 prepare_action validates the change and stores it with a read-back summary; nothing changes yet.
 commit_action applies it only if it was prepared in this session, has not expired, and is still
@@ -36,7 +36,7 @@ ACTIONS = {
     "change_address": ("otp", AddressParams),
     "change_item_quantity": ("basic", ItemQuantityParams),
 }
-# Never agent actions (S13, CLAUDE.md rule 12); they go through request_approval (M3).
+# Never agent actions; they go through request_approval.
 APPROVAL_TYPES = frozenset({"refund", "partial_refund", "discount", "price_change"})
 CHANGEABLE = frozenset({"pending_cod", "confirmed", "packed"})
 
@@ -223,7 +223,7 @@ async def _customer_spoke_since(
     """Rule 2: the customer's yes must come after the read-back. A model that prepares and
     commits in one turn (seen in the 2026-11-08 scenario run) is refused here, whatever the
     prompt says. Chat only: chat stores the customer turn before the model runs, while the
-    voice worker posts transcripts asynchronously, so voice would race (docs/decisions.md)."""
+    voice worker posts transcripts asynchronously, so voice would race."""
     if after_turn is None:  # prepared before this check existed; its TTL is short
         return True
     return await conn.fetchval(

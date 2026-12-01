@@ -1,4 +1,4 @@
-"""/admin/v1: actions the admin panel takes on staff's behalf (PRD F6, F8, S11, S13).
+"""/admin/v1: actions the admin panel takes on staff's behalf.
 
 The panel reads through Supabase with the user's own session, so RLS decides what each role
 sees; only changes come through here. The caller must send their Supabase access token.

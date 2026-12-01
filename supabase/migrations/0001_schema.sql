@@ -1,4 +1,4 @@
--- 0001_schema: extensions, enums and the 13 tables from PRD Section 8.
+-- 0001_schema: extensions, enums and the 13 core tables.
 -- RLS and grants live in 0002; every table here is locked down there.
 
 create extension if not exists vector;
@@ -142,7 +142,7 @@ create table otp_challenges (
 );
 create index otp_challenges_session_idx on otp_challenges (session_id, created_at desc);
 
--- Audit log (S9). Append-only.
+-- Audit log. Append-only.
 create table tool_calls (
   id                 bigint generated always as identity primary key,
   session_id         uuid references call_sessions (id),

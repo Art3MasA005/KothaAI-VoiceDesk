@@ -1,4 +1,4 @@
-"""Give an admin-panel user the admin or viewer role (PRD S11).
+"""Give an admin-panel user the admin or viewer role.
 
 Usage: uv run python supabase/seed/staff_user.py EMAIL admin|viewer|none [--create]
 

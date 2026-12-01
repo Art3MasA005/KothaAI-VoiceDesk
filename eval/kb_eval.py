@@ -1,4 +1,4 @@
-"""Compare embedding models on the KB and choose the confidence threshold (PRD F3).
+"""Compare embedding models on the KB and choose the confidence threshold.
 
 For each model: embed the 7 policy documents (same text as the seed) and the questions in
 kb_questions.yaml, rank documents by cosine similarity, and report top-1 accuracy on the 15

@@ -1,8 +1,8 @@
-"""Voice latency from stored calls: the numbers behind the PRD's headline metric.
+"""Voice latency from stored calls: the project's headline metric.
 
 Reads the per-turn latency the voice worker saved to `transcripts` and reports median and p90 for
 each stage and for voice-to-voice (customer stops speaking -> first agent audio).
-PRD target: median voice-to-voice < 1,500 ms (stretch < 1,200 ms).
+Target: median voice-to-voice < 1,500 ms (stretch < 1,200 ms).
 
 Usage: uv run python eval/voice_latency_report.py [--days 7] [--write]
   --write saves eval/results/<date>-voice-latency.md

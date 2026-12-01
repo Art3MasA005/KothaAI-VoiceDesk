@@ -1,7 +1,7 @@
 """Read-only shop facts for the customer agent: products, prices after offers, live offers.
 
 Nothing here needs verification (the storefront shows the same public catalog) and nothing
-writes: prices and offers are changed only by staff or the owner (CLAUDE.md rule 12).
+writes: prices and offers are changed only by staff or the owner.
 """
 
 from __future__ import annotations

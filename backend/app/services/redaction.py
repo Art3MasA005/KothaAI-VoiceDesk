@@ -1,4 +1,4 @@
-"""PII redaction for anything the backend logs, traces or stores (S8, CLAUDE.md rule 4).
+"""PII redaction for anything the backend logs, traces or stores.
 
 The text rules are shared with the voice worker (agent_core.redaction); this module adds the
 tool-argument rules used by the audit log.

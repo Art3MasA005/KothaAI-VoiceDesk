@@ -1,4 +1,4 @@
-"""request_approval (PRD F8, S13): an approval request never changes the order."""
+"""request_approval: an approval request never changes the order."""
 
 from agent_helpers import open_session, order_with_status, verified_session
 

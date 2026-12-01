@@ -41,8 +41,6 @@ configured `tel:` link in the rendered homepage. Inbox node configurations and i
 SDK graph validated through n8n. These checks do not establish live Telegram delivery or
 outbound calling.
 
-Existing workflow: [KothaBot - all workflows](https://vibeacademy.cloud/workflow/24OwoPO3UNgIGm2I).
-Inactive draft: [owner inbox](https://vibeacademy.cloud/workflow/6GKGaTEEMP22Euh4).
 
 ## Finish n8n setup
 

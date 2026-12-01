@@ -1,4 +1,4 @@
-"""Who is calling: admin-panel staff (PRD S11) or a shop customer (decisions.md).
+"""Who is calling: admin-panel staff or a shop customer.
 
 The token is a Supabase Auth access token from the web app's login. Rather than verifying the
 JWT here, the backend asks Supabase Auth itself (GET /auth/v1/user): that works for both legacy

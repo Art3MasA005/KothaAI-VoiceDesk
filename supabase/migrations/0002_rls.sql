@@ -1,4 +1,4 @@
--- 0002_rls: Row Level Security, grants and redacted views (PRD S9, S11, Section 8 "Roles").
+-- 0002_rls: Row Level Security, grants and redacted views.
 --
 -- Model: the backend's service role does all writes (it bypasses RLS). Browser users are
 -- `authenticated` with a role claim in app_metadata ('admin' or 'viewer'). They get SELECT only,
@@ -44,7 +44,7 @@ create policy admin_read on order_events      for select to authenticated using 
 create policy admin_read on approval_requests for select to authenticated using (public.app_role() = 'admin');
 create policy admin_read on kb_documents      for select to authenticated using (public.app_role() = 'admin');
 
--- Conversation data is redacted at write time (S8), so admin and viewer may both read it.
+-- Conversation data is redacted at write time, so admin and viewer may both read it.
 create policy staff_read on products      for select to authenticated using (public.app_role() in ('admin', 'viewer'));
 create policy staff_read on call_sessions for select to authenticated using (public.app_role() in ('admin', 'viewer'));
 create policy staff_read on transcripts   for select to authenticated using (public.app_role() in ('admin', 'viewer'));
@@ -71,7 +71,7 @@ create view orders_redacted as
 
 grant select on customers_masked, orders_redacted to authenticated;
 
--- service_role: full access, except the audit log which is insert/select only (S9).
+-- service_role: full access, except the audit log which is insert/select only.
 grant usage on schema public to service_role;
 grant all on all tables in schema public to service_role;
 grant all on all sequences in schema public to service_role;

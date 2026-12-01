@@ -1,4 +1,4 @@
-"""Admin decides an approval request (PRD F8, S11, S13): only an admin, only once, and the
+"""Admin decides an approval request: only an admin, only once, and the
 decision reaches the shop as an order_events row plus a queued email, never as an order change."""
 
 import uuid

@@ -1,4 +1,4 @@
-"""The structured outcome of a finished conversation (PRD F5, table call_outcomes)."""
+"""The structured outcome of a finished conversation."""
 
 from __future__ import annotations
 

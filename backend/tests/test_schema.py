@@ -24,7 +24,7 @@ TABLES = {
     "transcripts",
     "call_outcomes",
     "tickets",
-    "outbound_events",  # M4: durable queue for n8n events (docs/decisions.md)
+    "outbound_events",  # M4: durable queue for n8n events
     "shop_offers",
     "commerce_events",
     "owner_commands",
@@ -119,7 +119,7 @@ def test_reseeding_is_idempotent(migrated_db):
     }
 
 
-# --- append-only audit log (S9) -------------------------------------------------------------
+# --- append-only audit log -------------------------------------------------------------
 
 
 @pytest.mark.parametrize(("table", "column"), [("tool_calls", "tool"), ("order_events", "event")])
@@ -141,7 +141,7 @@ def test_service_role_can_insert_but_not_change_the_audit_log(conn):
             conn.execute(stmt)
 
 
-# --- RLS and roles (S11) --------------------------------------------------------------------
+# --- RLS and roles --------------------------------------------------------------------
 
 
 def test_anon_cannot_read_anything(conn):

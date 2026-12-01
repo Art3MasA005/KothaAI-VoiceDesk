@@ -1,4 +1,4 @@
-"""Compare Soniox and Deepgram on your 30 recorded clips (PRD M2 gate: pick the STT provider).
+"""Compare Soniox and Deepgram on your 30 recorded clips (to pick the STT provider).
 
 Each clip is streamed through the same LiveKit plugin the voice worker uses, paced in real time,
 so the numbers reflect production behaviour. Reports word and character error rates, whether the

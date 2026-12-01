@@ -1,4 +1,4 @@
-"""Step-up verification with a one-time code (PRD S3), required before an address change.
+"""Step-up verification with a one-time code, required before an address change.
 
 Codes are 6 digits, valid for 5 minutes, with 3 tries. Only an HMAC of the code is stored, keyed
 with OTP_SECRET, so a database leak does not allow guessing the million possible codes offline.

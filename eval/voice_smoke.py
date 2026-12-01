@@ -3,8 +3,8 @@
 Joins a room via /voice/token, waits for the agent's greeting, speaks a Bangla sentence made
 with edge-tts, and reports whether the agent answered and how long it took. It exercises the
 whole pipeline (STT, LLM, tools, TTS) without a human, so a broken provider or config shows up in
-minutes. The voice is synthetic and clean, so latency here is a floor, NOT the PRD's "10 clean
-test calls" gate, which needs real human calls.
+minutes. The voice is synthetic and clean, so latency here is a floor, NOT a substitute for
+real human test calls.
 
 Needs the backend and the voice worker running.
 Usage: uv run python eval/voice_smoke.py [--say "..."] [--url http://127.0.0.1:8010]

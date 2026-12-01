@@ -1,4 +1,4 @@
-"""Abuse and cost guards (PRD S10, S14).
+"""Abuse and cost guards.
 
 Session caps live in the database (they must hold across workers and restarts). Request-rate
 limits are in memory per process: the backend runs as a single instance (Render free tier), and

@@ -1,4 +1,4 @@
-"""Storefront: shop accounts, checkout and the customer's own orders (decisions.md).
+"""Storefront: shop accounts, checkout and the customer's own orders.
 
 The browser sends only product ids and quantities. Names, prices, stock and the total are taken
 from the catalog here, under a row lock, so a tampered cart cannot change what is charged and

@@ -1,4 +1,4 @@
-"""request_otp / verify_otp (PRD S3): success, bad input, wrong state, unauthorized, abuse."""
+"""request_otp / verify_otp: success, bad input, wrong state, unauthorized, abuse."""
 
 from agent_helpers import audit_rows, open_session, verified_session
 

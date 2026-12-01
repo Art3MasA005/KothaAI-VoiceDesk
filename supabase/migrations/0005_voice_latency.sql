@@ -1,4 +1,4 @@
--- 0005_voice_latency: voice-to-voice latency per turn, the PRD's headline metric (Section 11).
+-- 0005_voice_latency: voice-to-voice latency per turn, the headline latency metric.
 -- Measured from the customer's end of speech to the agent's first audio. The stage columns
 -- (eou_ms, stt_ms, llm_ttft_ms, tts_ttfb_ms) explain where the time went; this is the total.
 

@@ -1,4 +1,4 @@
-"""Signed events to n8n and the durable queue behind them (PRD S12, rule 17)."""
+"""Signed events to n8n and the durable queue behind them."""
 
 import json
 

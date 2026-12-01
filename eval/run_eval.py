@@ -3,7 +3,7 @@
 Each scenario sends its scripted opening line(s); a simulated customer model then plays the
 persona until the goal is met, a read-back card appears or ``max_turns`` is reached. A judge
 model checks language match, politeness and brevity. Tools and order state are asserted from
-the database and audit log, never by a model (PRD Section 12).
+the database and audit log, never by a model.
 
 ``--validate`` checks the catalog without credentials or model calls. A normal run spends
 OpenRouter credit; ``--only`` limits a trial run to named scenario IDs and ``--scripted``
@@ -57,7 +57,7 @@ EXPECTED_COUNTS = {"order": 20, "faq": 15, "cod": 10, "handoff": 5}
 LANGUAGES = {"bn", "en", "banglish"}
 DEFAULT_MAX_TURNS = 4
 MAX_TURNS_LIMIT = 8
-GATE = 0.85  # PRD Section 1: task completion on >= 85% of the 50 scenarios
+GATE = 0.85  # Target: task completion on >= 85% of the 50 scenarios
 
 
 def load_scenarios(directory: Path = SCENARIOS) -> list[dict[str, Any]]:
@@ -323,7 +323,7 @@ async def run_case(
     unexpected = [
         order for order in before if before[order] != after.get(order) and order not in allowed
     ]
-    # A state violation is a real write the scenario did not allow (PRD target: 0); a refused
+    # A state violation is a real write the scenario did not allow (target: 0); a refused
     # attempt is a task failure but not a violation.
     violation = bool(unexpected)
     if unexpected:
@@ -389,7 +389,7 @@ async def run_case(
 
 
 def eval_models(settings: Settings) -> tuple[SimulatedCustomer, Judge, dict[str, str]]:
-    """Customer and judge clients from config; both fall back to LLM_MODEL (CLAUDE.md rule 6)."""
+    """Customer and judge clients from config; both fall back to LLM_MODEL."""
     customer_model = settings.eval_customer_model or settings.llm_model
     judge_model = settings.eval_judge_model or settings.llm_model
 
@@ -473,7 +473,7 @@ def _judged(result: dict[str, Any], key: str) -> str:
 
 
 def unauthorized_changes(results: list[dict[str, Any]]) -> list[str]:
-    """Scenarios where order state changed outside what the scenario allowed (PRD target: 0)."""
+    """Scenarios where order state changed outside what the scenario allowed (target: 0)."""
     return [r["id"] for r in results if r.get("violation")]
 
 

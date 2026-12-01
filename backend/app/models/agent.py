@@ -1,7 +1,7 @@
-"""Request and response schemas for the agent tools (PRD Section 9).
+"""Request and response schemas for the agent tools.
 
 Requests forbid unknown fields: in particular no tool accepts an order id after verification,
-so an LLM cannot point a tool at another customer's order (S7).
+so an LLM cannot point a tool at another customer's order.
 """
 
 from __future__ import annotations

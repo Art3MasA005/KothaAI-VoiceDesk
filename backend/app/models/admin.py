@@ -1,4 +1,4 @@
-"""Admin panel API schemas (PRD F6, F8, S11, S13)."""
+"""Admin panel API schemas."""
 
 from __future__ import annotations
 

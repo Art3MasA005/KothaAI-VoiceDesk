@@ -20,7 +20,7 @@ class AgentSettings(BaseSettings):
     livekit_agent_name: str = "kothabot"
     # pipeline = separate STT -> LLM (OpenRouter) -> TTS.
     # gemini_live = one Gemini Live model hears the audio and answers in its own voice.
-    voice_mode: str = "gemini_live"  # see docs/decisions.md
+    voice_mode: str = "gemini_live"
     google_api_key: str = ""
     gemini_live_model: str = "gemini-3.1-flash-live-preview"
     gemini_voice: str = ""  # empty = the model's default voice
@@ -46,7 +46,7 @@ class AgentSettings(BaseSettings):
     interruption_min_words: int = 0
     interruption_mode: str = "vad"  # vad | adaptive
     false_interruption_timeout: float = 0.8
-    # PRD S10: calls end after this long; the backend refuses tool calls past it too.
+    # Calls end after this long; the backend refuses tool calls past it too.
     max_call_seconds: int = 480
     turn_detection: str = "stt"  # stt | vad | empty = let LiveKit choose
 

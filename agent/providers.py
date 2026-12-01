@@ -1,5 +1,5 @@
 """STT and TTS providers chosen from config, so a provider that ends its free tier can be swapped
-by changing .env, with no code change (PRD Section 2, CLAUDE.md rule 6)."""
+by changing .env, with no code change."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""edge-tts as a LiveKit TTS plugin (dev voice, PRD Section 7).
+"""edge-tts as a LiveKit TTS plugin (dev voice).
 
 LiveKit ships no edge-tts plugin, and edge-tts is an unofficial client of Microsoft's online
 voices: it can break without notice. That is why TTS is chosen by config (TTS_PROVIDER) and

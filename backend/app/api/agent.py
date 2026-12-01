@@ -1,4 +1,4 @@
-"""/agent/v1: the tool endpoints the voice worker (and textmode) call over HTTP (PRD Section 9).
+"""/agent/v1: the tool endpoints the voice worker (and textmode) call over HTTP.
 
 Bodies are taken raw and validated inside run_tool, so malformed input is still audited.
 """

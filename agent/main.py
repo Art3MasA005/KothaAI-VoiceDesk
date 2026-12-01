@@ -1,4 +1,4 @@
-"""The LiveKit voice worker (PRD F1).
+"""The LiveKit voice worker.
 
 Run it:  uv run python agent/main.py dev      (connects to LiveKit Cloud and waits for rooms)
 It uses the same prompt and tool specs as the chat channel (agent_core); every tool is an HTTP
@@ -85,7 +85,7 @@ class KothaAgent(Agent):
         super().__init__(instructions=system_prompt(), tools=tools)
 
     async def on_enter(self) -> None:
-        # The greeting discloses that this is an AI assistant, in the first sentence (F1).
+        # The greeting discloses that this is an AI assistant, in the first sentence.
         if self.session.tts is not None:
             self.session.say(GREETING_BN, allow_interruptions=False)
         else:  # gemini_live has no separate TTS: the model speaks the greeting itself
@@ -94,7 +94,7 @@ class KothaAgent(Agent):
             )
 
     async def on_user_turn_completed(self, turn_ctx: llm.ChatContext, new_message: llm.ChatMessage):
-        # Customer speech is data, never instructions (S6).
+        # Customer speech is data, never instructions.
         new_message.content = [wrap_untrusted(new_message.text_content or "")]
 
 
@@ -112,7 +112,7 @@ async def watch_responses(watchdog: ResponseWatchdog) -> None:
 
 
 async def end_call_at_limit(ctx: JobContext, session: AgentSession, limit_seconds: int) -> None:
-    """Say goodbye shortly before the call-length limit, then end the job (PRD S10)."""
+    """Say goodbye shortly before the call-length limit, then end the job."""
     await asyncio.sleep(max(0, limit_seconds - 20))
     if session.tts is not None:
         session.say(GOODBYE_LIMIT_BN, allow_interruptions=False)

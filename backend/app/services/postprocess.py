@@ -1,5 +1,5 @@
 """After a conversation ends: close idle sessions, write the summary and outcome, queue the
-summary email (PRD F5, S12).
+summary email.
 
 Runs from the background loop, never on the live path. Each finished session is claimed with an
 atomic counter, so several workers or a restart never write it twice, and the model gets a few
@@ -63,7 +63,7 @@ async def close_idle_sessions(conn: asyncpg.Connection, idle: timedelta) -> int:
 
 def _transcript_text(turns: list[asyncpg.Record]) -> str:
     # The transcript is customer-controlled text. A closing tag inside it must not end the data
-    # block early, so it is neutralised (rule 14).
+    # block early, so it is neutralised.
     lines = [f"{t['speaker']}: {t['text_redacted'][:MAX_TURN_CHARS]}" for t in turns]
     return "\n".join(lines).replace("</transcript>", "<\\/transcript>")
 

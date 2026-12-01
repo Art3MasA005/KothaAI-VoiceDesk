@@ -1,8 +1,8 @@
 """How a one-time code reaches the customer. The backend makes and checks codes; delivery is
-only transport (PRD S3: "n8n only delivers the email").
+only transport (n8n only delivers the email).
 
 `OTP_DELIVERY=n8n` posts one signed event to n8n, which sends the email. It goes straight out,
-not through the outbox (CLAUDE.md rule 17 is relaxed for this one event): the customer is
+not through the outbox (the outbox rule is relaxed for this one event): the customer is
 waiting for the code, and a code must not sit in a database table. If n8n does not answer in a
 few seconds the request fails, and the agent says the code could not be sent.
 

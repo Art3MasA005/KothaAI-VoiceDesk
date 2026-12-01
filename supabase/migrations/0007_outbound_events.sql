@@ -1,4 +1,4 @@
--- 0007_outbound_events: durable queue for events sent to n8n (PRD S12, CLAUDE.md rule 17).
+-- 0007_outbound_events: durable queue for events sent to n8n.
 --
 -- The backend writes an event here in the same transaction as the thing it describes (a finished
 -- conversation, a handoff ticket); a background loop signs and POSTs it to n8n and retries with
@@ -28,7 +28,7 @@ create index outbound_events_due on outbound_events (next_attempt_at) where stat
 
 alter table outbound_events enable row level security;
 
--- The after-call summary is written by a background loop (PRD F5). These two columns let several
+-- The after-call summary is written by a background loop. These two columns let several
 -- workers share the job without doing it twice, and give up on the model after a few failed tries
 -- (a plain fallback record is written instead) so a finished conversation never stays unrecorded.
 alter table call_sessions

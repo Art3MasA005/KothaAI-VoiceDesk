@@ -1,4 +1,4 @@
-"""Storefront API schemas: shop accounts, checkout, the customer's own orders (decisions.md)."""
+"""Storefront API schemas: shop accounts, checkout, the customer's own orders."""
 
 from __future__ import annotations
 

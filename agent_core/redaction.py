@@ -1,4 +1,4 @@
-"""PII redaction shared by the backend and the voice worker (PRD S8, CLAUDE.md rule 4).
+"""PII redaction shared by the backend and the voice worker.
 
 Phone numbers, emails and OTP-like codes are masked in anything stored or logged. The logging
 hook redacts every record from every logger (ours and third-party), including `extra` fields:

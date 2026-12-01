@@ -1,4 +1,4 @@
--- 0009_storefront: what the demo shop needs (docs/decisions.md, scope added 2026-10-29):
+-- 0009_storefront: what the demo shop needs:
 -- product pages, customer accounts, checkout of several products, and a demo online payment.
 
 -- Display fields for the product pages. compare_at_bdt ("was" price) and rating_demo are demo
@@ -22,7 +22,7 @@ grant select on products to anon;
 alter table customers add column auth_user_id uuid unique;
 
 -- Paid or not is separate from the order status: a paid order that gets smaller means money
--- back, which only an admin approval may grant (rule 12).
+-- back, which only an admin approval may grant.
 alter table orders
   add column payment_status text not null default 'unpaid'
     check (payment_status in ('unpaid', 'paid', 'refunded'));

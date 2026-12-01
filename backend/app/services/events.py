@@ -1,4 +1,4 @@
-"""Signed events to n8n (PRD S12, CLAUDE.md rule 17).
+"""Signed events to n8n.
 
 Two ways out, both signed the same way:
 - `enqueue` + `deliver_due`: durable events after a conversation ends (summary email, handoff

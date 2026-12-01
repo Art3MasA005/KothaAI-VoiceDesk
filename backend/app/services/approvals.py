@@ -1,4 +1,4 @@
-"""Refunds and discounts as approval requests (PRD F8, S13).
+"""Refunds and discounts as approval requests.
 
 The agent can only ask: request_approval writes an approval_requests row and nothing else, no
 order field and no order event. An admin decides on the Approvals page (decide), and only that
@@ -88,7 +88,7 @@ async def decide(
         await shop.record_approval_decision(
             row["order_id"], row["type"], row["amount_bdt"], status, Actor("admin", str(staff.id))
         )
-        # The customer hears the outcome by email (F8); the address is looked up at send time.
+        # The customer hears the outcome by email; the address is looked up at send time.
         await enqueue(
             conn,
             "approval.decided",

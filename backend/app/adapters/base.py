@@ -1,4 +1,4 @@
-"""The shop boundary. Services talk to orders only through this interface (CLAUDE.md rule 11),
+"""The shop boundary. Services talk to orders only through this interface,
 so a WooCommerce or Shopify adapter can replace the mock without touching the agent."""
 
 from __future__ import annotations

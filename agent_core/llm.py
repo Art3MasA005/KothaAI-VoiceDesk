@@ -1,5 +1,5 @@
 """Streaming chat-completions client. OpenRouter speaks the OpenAI API, so one client covers
-every model; base URL, key and model id come from the caller's config (CLAUDE.md rule 6)."""
+every model; base URL, key and model id come from the caller's config."""
 
 from __future__ import annotations
 

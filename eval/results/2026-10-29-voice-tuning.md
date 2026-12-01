@@ -24,7 +24,7 @@ starting to speak until the agent leaves its speaking state. 3 reps per setting.
 | Setting | Agent stops after customer speaks | Note |
 | --- | --- | --- |
 | vad, min duration 0.30 s | 307-398 ms | cannot beat the 0.30 s threshold itself |
-| **vad, min duration 0.15 s (now default)** | **114-171 ms** | within the PRD's 300 ms |
+| **vad, min duration 0.15 s (now default)** | **114-171 ms** | within the 300 ms target |
 | adaptive (LiveKit ML detector), 0.15 s | 328-576 ms | slower here, so not used |
 
 Audio-gap measurement from the client side (700-1,170 ms) is unreliable: it includes the clip's
@@ -35,7 +35,7 @@ lead-in silence, network and playout, and a pause between two sentences looks li
 A one-word "জি" while the agent is talking is transcribed as a new customer turn. The agent
 pauses, then answers again: sometimes continuing the sentence, sometimes repeating it. Dropping
 such turns is unsafe because "জি" also means "yes" (confirming an action), so the model decides
-from context. To be judged in the 10 human test calls (PRD F1).
+from context. To be judged in the 10 human test calls.
 
 ## STT language: why a real English-speaking test call failed
 

@@ -1,4 +1,4 @@
-"""Simulated customer and LLM judge for the M6 scenario suite (PRD Section 12).
+"""Simulated customer and LLM judge for the M6 scenario suite.
 
 The customer model plays a scripted persona after the scenario's opening line(s); the judge
 checks only what code cannot (language match, politeness, brevity). Tool use and order state

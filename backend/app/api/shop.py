@@ -1,4 +1,4 @@
-"""/shop/v1: the storefront's account and checkout endpoints (decisions.md, scope added).
+"""/shop/v1: the storefront's account and checkout endpoints.
 
 The catalog is read straight from Supabase (public RLS policy); everything a customer writes
 comes through here with their Supabase access token.

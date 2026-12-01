@@ -1,4 +1,4 @@
-# Knowledge-base eval (PRD F3 acceptance: 15 FAQ answered from the right document, 5 out-of-scope
+# Knowledge-base eval (acceptance: 15 FAQ answered from the right document, 5 out-of-scope
 # questions trigger "not sure"). `doc` is the expected document title; null = out of scope.
 
 - {q: "কত দিনের মধ্যে পণ্য ফেরত দেওয়া যায়?", doc: "রিটার্ন ও রিফান্ড পলিসি"}

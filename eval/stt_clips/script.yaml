@@ -1,4 +1,4 @@
-# The 30 sentences to record for the STT benchmark (PRD M2).
+# The 30 sentences to record for the STT benchmark.
 # Read each `say` line aloud, naturally, once. Save as 01.wav ... 30.wav (m4a/mp3 also work) in
 # this folder. `entities` are the numbers the agent must get exactly right.
 #

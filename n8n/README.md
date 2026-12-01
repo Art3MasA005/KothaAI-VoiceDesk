@@ -1,6 +1,6 @@
 # n8n workflows
 
-n8n receives signed events from the backend (CLAUDE.md rule 17). It sends the emails and the
+n8n receives signed events from the backend. It sends the emails and the
 Telegram message, and pings the backend so the free server stays awake. It never reads the
 database and never sits on a live call or chat.
 

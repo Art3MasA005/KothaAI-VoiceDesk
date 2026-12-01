@@ -1,9 +1,9 @@
-"""Per-turn latency from LiveKit's chat-message metrics (PRD Section 11).
+"""Per-turn latency from LiveKit's chat-message metrics.
 
 LiveKit stamps each finished message with timings. A customer message carries how long the
 end-of-utterance decision and the transcript took; the agent message that answers it carries the
 LLM first-token and TTS first-audio times. Voice-to-voice is the gap between the customer
-stopping speaking and the agent's first audio, the number the PRD's success metric is about.
+stopping speaking and the agent's first audio, the project's headline latency number.
 """
 
 from __future__ import annotations

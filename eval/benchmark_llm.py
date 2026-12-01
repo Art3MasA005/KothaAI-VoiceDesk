@@ -1,4 +1,4 @@
-"""Benchmark OpenRouter models on Bangla customer messages (PRD M1 gate).
+"""Benchmark OpenRouter models on Bangla customer messages.
 
 Measures, per model and reasoning setting: first-token latency (first streamed text or tool-call
 chunk), total latency, whether the tool choice was allowed, reply language and length, and cost.

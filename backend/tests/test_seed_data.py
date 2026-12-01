@@ -1,4 +1,4 @@
-"""Seed data is valid before it ever reaches a database (PRD Section 3)."""
+"""Seed data is valid before it ever reaches a database."""
 
 import re
 from collections import Counter

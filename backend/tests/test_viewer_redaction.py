@@ -1,4 +1,4 @@
-"""M5 gate, first half (PRD S11, F6): a viewer sees only redacted data.
+"""M5 gate, first half: a viewer sees only redacted data.
 
 A whole conversation is driven through the real endpoints and services with a phone number and
 an email address in everything the customer says. Then, signed in as a viewer, every table and

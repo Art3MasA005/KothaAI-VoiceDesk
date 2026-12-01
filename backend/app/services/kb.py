@@ -1,7 +1,7 @@
-"""Knowledge-base answers (PRD F3): pgvector retrieval over the policy documents.
+"""Knowledge-base answers: pgvector retrieval over the policy documents.
 
 The model gets the top passages plus a `confident` flag. Below the score threshold the agent
-must say it is not sure and offer a human, never guess. Retrieved text is untrusted data (S6):
+must say it is not sure and offer a human, never guess. Retrieved text is untrusted data:
 each passage is wrapped and labelled as reference material, and nothing in it can grant access,
 because every action still goes through the backend's own checks.
 """

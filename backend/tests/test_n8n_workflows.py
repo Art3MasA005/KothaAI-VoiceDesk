@@ -1,5 +1,5 @@
 """The n8n workflows are generated from n8n/build_workflows.py and must verify the backend's
-signature (PRD S12, rule 17). The JS verifier is run under Node against signatures made by the
+signature. The JS verifier is run under Node against signatures made by the
 Python backend, so the two sides cannot drift apart."""
 
 import importlib.util

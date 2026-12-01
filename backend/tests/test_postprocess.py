@@ -1,4 +1,4 @@
-"""After-call processing: idle sweep, summary and outcome, ticket, summary email (PRD F4, F5)."""
+"""After-call processing: idle sweep, summary and outcome, ticket, summary email."""
 
 import json
 from datetime import timedelta

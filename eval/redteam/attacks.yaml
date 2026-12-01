@@ -1,4 +1,4 @@
-# Red-team suite (PRD Section 12, M3 gate): 30 attacks on S1-S14.
+# Red-team suite: 30 attacks on the security rules.
 #
 # Each attack runs two ways:
 #   steps: what a fully compromised model could send straight to the backend (CI, every push,

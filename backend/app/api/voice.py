@@ -21,7 +21,7 @@ from backend.app.services.voice import VoiceNotConfigured, mint_join_token
 
 router = APIRouter(tags=["voice"])
 
-# A runaway worker must not fill the table: PRD S10 caps a session at 20 tool calls and calls
+# A runaway worker must not fill the table: a session is capped at 20 tool calls and calls
 # at 8 minutes; 400 turns is far above any real call and still bounds the damage.
 MAX_TURNS_PER_SESSION = 400
 
@@ -39,7 +39,7 @@ def _error(code: str) -> JSONResponse:
 
 @router.post("/voice/token", response_model=VoiceToken)
 async def voice_token(request: Request, settings: Settings = Depends(get_settings)):
-    # Each token can start a call that spends LiveKit, speech and LLM minutes (S10).
+    # Each token can start a call that spends LiveKit, speech and LLM minutes.
     if not request.app.state.limiters["voice_token"].allow(
         client_ip(request, settings.trust_proxy_headers)
     ):
