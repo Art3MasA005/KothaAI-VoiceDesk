@@ -1,16 +1,35 @@
-# KothaAI VoiceDesk · Bangla AI Call Agent
+<div align="center">
 
-**KothaBot is a Bangla / English / Banglish AI call agent for Deshi Bazar, a demo Bangladeshi
-online shop. It takes browser voice calls and website chat.** It answers product and offer questions, tracks orders, cancels or edits
-cash-on-delivery orders, changes delivery addresses after an email code, and sends refunds to staff
-for approval. The shop owner runs discounts and confirms orders from Telegram, and customers get
-emails through n8n.
+# KothaAI VoiceDesk
+
+**A Bangla / English / Banglish AI call agent for an online shop: browser voice calls and
+website chat, one shared brain.**
+
+![Python](https://img.shields.io/badge/Python_3.12-3776AB?style=flat-square&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
+![LiveKit](https://img.shields.io/badge/LiveKit_Agents-1F1F1F?style=flat-square&logo=webrtc&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase_+_pgvector-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
+![n8n](https://img.shields.io/badge/n8n-EA4B71?style=flat-square&logo=n8n&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini_Live-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)
+
+</div>
+
+<p align="center">
+  <img src="docs/images/support-panel-bn.png" width="32%" alt="Support panel in Bangla with chat and voice call buttons" />
+  <img src="docs/images/chat-offers.png" width="32%" alt="KothaBot chat answering a question about current offers" />
+  <img src="docs/images/admin-orders.png" width="32%" alt="Staff orders page" />
+</p>
+<p align="center"><sub>Chat or voice call from one panel · answers from live shop data · staff workspace. Screenshots use a fictional shop and made-up customers.</sub></p>
+
+**KothaBot**, the agent, works for Deshi Bazar, a demo Bangladeshi online shop. It answers product
+and offer questions, tracks orders, cancels or edits cash-on-delivery orders, changes delivery
+addresses after an email code, and sends refunds to staff for approval. The shop owner runs
+discounts and confirms orders from Telegram, and customers get emails through n8n.
 
 The rule the whole system is built around: **the LLM proposes, the backend decides.** Verification,
 one-time codes, rate limits, read-back confirmation, approvals and audit logging are enforced
 server-side, so a jailbroken prompt still cannot change an order.
-
-![Deshi Bazar storefront with the KothaBot chat answering a question about current offers](docs/images/chat-offers.png)
 
 | Result (measured 2026-11-08) | Target | Measured |
 | --- | --- | --- |
@@ -74,18 +93,24 @@ Reports with every conversation: [scenarios](eval/results/2026-11-08-customer-sc
 
 ## Screenshots
 
-| | |
-| --- | --- |
-| ![Storefront home page in English](docs/images/storefront.png) | ![Storefront home page in Bangla](docs/images/storefront-bangla.png) |
-| Storefront in English | The same page in Bangla |
-| ![Clothing catalog with sale prices](docs/images/catalog-sale.jpg) | ![Chat verifying an order with the last four phone digits](docs/images/chat-verify.png) |
-| Owner-set offers appear as sale prices | Order status only after verification |
-| ![Banglish question answered in Bangla](docs/images/chat-banglish.png) | ![Mobile layout](docs/images/storefront-mobile.png) |
-| A Banglish question answered in Bangla | Mobile layout |
-| ![Support panel with chat and voice call buttons, in Bangla](docs/images/support-panel-bn.png) | ![Staff orders page](docs/images/admin-orders.png) |
-| One panel for chat or a browser voice call | Staff orders, with who made each change |
-| ![Conversation detail with transcript and tool audit](docs/images/admin-conversation-detail.png) | ![Metrics page with daily activity and latency](docs/images/admin-metrics.png) |
-| Transcript next to the tool-call audit (phone digits redacted) | Daily activity and voice latency |
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/images/storefront.png" alt="Storefront home page in English" /><br><sub>Storefront in English</sub></td>
+    <td align="center" width="50%"><img src="docs/images/storefront-bangla.png" alt="Storefront home page in Bangla" /><br><sub>The same page in Bangla</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/images/chat-verify.png" alt="Chat verifying an order with the last four phone digits" /><br><sub>Order status only after verification</sub></td>
+    <td align="center" width="50%"><img src="docs/images/chat-banglish.png" alt="Banglish question answered in Bangla" /><br><sub>A Banglish question answered in Bangla</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/images/admin-conversation-detail.png" alt="Conversation detail with transcript and tool audit" /><br><sub>Transcript next to the tool-call audit (phone digits redacted)</sub></td>
+    <td align="center" width="50%"><img src="docs/images/admin-metrics.png" alt="Metrics page with daily activity and latency" /><br><sub>Daily activity and voice latency</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/images/catalog-sale.jpg" alt="Clothing catalog with sale prices" /><br><sub>Owner-set offers appear as sale prices</sub></td>
+    <td align="center" width="50%"><img src="docs/images/storefront-mobile.png" alt="Mobile layout" /><br><sub>Mobile layout</sub></td>
+  </tr>
+</table>
 
 ### n8n workflows
 
