@@ -35,9 +35,8 @@ remaining browser/voice acceptance gates complete.
   account on 2026-11-02. SIP setup awaits upgrade and trunk credentials. `/calling_status`
   reports only local setup state.
 
-Verification: **406 Python tests and 9 frontend tests passed**; Ruff, web lint/typecheck and
-production build passed. HTTP checks confirmed database health, 25 catalog products and the
-configured `tel:` link in the rendered homepage. Inbox node configurations and its complete
+Verification: **406 Python tests passed** and Ruff passed. HTTP checks confirmed database
+health and 25 catalog products. Inbox node configurations and its complete
 SDK graph validated through n8n. These checks do not establish live Telegram delivery or
 outbound calling.
 

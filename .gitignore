@@ -39,3 +39,8 @@ eval/results/2026-11-01-redteam-llm.md
 eval/results/2026-11-01-storefront-smoke.md
 eval/results/2026-11-08-customer-scenarios-scripted.md
 ideas.txt
+
+# Frontend (Next.js storefront, chat widget, admin panel) is kept private
+web/
+scripts/configure_web.py
+scripts/start-local.ps1

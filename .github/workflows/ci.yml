@@ -16,21 +16,3 @@ jobs:
       # Unit + red-team suites. DB tests start an embedded Postgres; no secrets are needed.
       # The scenario suite spends OpenRouter credit, so it is not run here (run on demand).
       - run: uv run pytest
-  web:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: web
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - uses: pnpm/action-setup@v4
-        with:
-          package_json_file: web/package.json
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
