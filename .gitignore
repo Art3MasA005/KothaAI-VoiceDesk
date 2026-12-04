@@ -44,3 +44,10 @@ ideas.txt
 web/
 scripts/configure_web.py
 scripts/start-local.ps1
+
+# Personal phone-calling setup notes and research
+docs/brilliant-setup-bn.md
+docs/calling-setup.md
+docs/free-calling-research.md
+docs/twilio-keypad-demo-bn.md
+docs/twilio-setup-bn.md

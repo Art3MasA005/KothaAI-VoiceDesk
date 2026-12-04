@@ -29,11 +29,8 @@ remaining browser/voice acceptance gates complete.
   paid orders are confirmed at checkout, and rejecting one would be a refund (approval).
 - **No outbound phone call is implemented or placed.** `/call DB-...` checks for a pending
   COD order and returns `CALLING_NOT_CONFIGURED`, preserving its status.
-- The owner selected **Twilio** and has a Trial account. Call-free account/trunk checks and
-  private credential intake are implemented; [Twilio setup](twilio-setup-bn.md). Account
-  credentials were supplied privately and a real read-only check identified an active Trial
-  account on 2026-11-02. SIP setup awaits upgrade and trunk credentials. `/calling_status`
-  reports only local setup state.
+- Twilio is the planned calling provider. Call-free account and trunk checks are implemented
+  (`scripts/twilio_setup.py check`); `/calling_status` reports only the local setup state.
 
 Verification: **406 Python tests passed** and Ruff passed. HTTP checks confirmed database
 health and 25 catalog products. Inbox node configurations and its complete
@@ -101,9 +98,6 @@ every 15 seconds while visible; checkout independently calculates the total and 
 changed browser quote before charging the demo payment or consuming stock.
 
 ## Phone setup still needed
-
-See [calling-number and trial setup](calling-setup.md) for the current free/trial options,
-Bangladesh restrictions and account setup steps (checked 2026-11-02).
 
 Displaying a support number does not connect it to the AI voice worker. For automated calls,
 obtain an outbound SIP service that can call the required Bangladesh mobile destinations.
