@@ -74,6 +74,11 @@ After a conversation, n8n sends the owner alerts and the customer emails: new-or
 human hand-off alerts, conversation summaries, verification codes, refund/discount decisions and
 order confirmations.
 
+> **Note:** n8n is used only for verification-code emails, notifications and the shop owner's
+> admin commands on Telegram. The AI agent itself (voice calls, chat and all order logic) is the
+> Python code in this repository: [agent_core/](agent_core/), [agent/](agent/) and
+> [backend/](backend/).
+
 ![n8n workflows: owner replies, order alerts, handoff alert, summary, OTP, approval and order decision emails](docs/images/n8n-workflows.png)
 
 The owner's Telegram commands come in through a second workflow:
